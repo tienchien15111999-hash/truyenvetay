@@ -50,7 +50,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 
 <details class="box" id="set" open onchange="saveSet()">
   <summary><b>⚙ Cài đặt</b> (nhập một lần, tool tự nhớ trên máy bạn)</summary>
-  <div id="svgProviderBox">
+  <div id="svgProviderBox" hidden>
     <label for="aiProvider">API viết kịch bản cho chế độ SVG</label>
     <select id="aiProvider" onchange="vui();saveSet()">
       <option value="gemini">Gemini</option>
@@ -69,7 +69,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
       <label for="cfWebCode">Mã truy cập (nếu đã bật trên Vercel)</label>
       <input id="cfWebCode" type="password" autocomplete="off">
     </details>
-    <button type="button" class="w sm" id="cfCheck" onclick="testCloudflare()">Kiểm tra kết nối Cloudflare</button>
+    <button type="button" class="w sm" id="cfCheck" onclick="testCloudflare()">Thử tạo nền Cloudflare</button>
     <div id="cfResult" class="hint" role="status"></div>
   </div>
   <div id="hordeSettings" hidden>
@@ -88,8 +88,8 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
     <option value="ref" selected>Nét vẽ tay mặc định</option>
   </select>
   </div>
-  <p class="hint" id="styleHint"></p>
-  <div id="spriteBox" style="margin:12px 0">
+  <p class="hint" id="styleHint" hidden></p>
+  <div id="spriteBox" style="margin:12px 0" hidden>
     <label>🧑‍🎨 Nhân vật chính của bạn (tuỳ chọn): tải ảnh nhân vật, tool đặt đúng nhân vật này vào mọi cảnh</label>
     <input type="file" id="spriteFile" accept="image/*" onchange="spriteUpload(this)">
     <div style="display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap">
@@ -230,32 +230,15 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
   <p class="hint" id="nimgHint"></p>
   <label class="chk"><input type="checkbox" id="sub" checked>Hiện phụ đề tiếng Việt</label>
   <select id="vmode" hidden><option value="hand">hand</option></select>
-  <div style="margin:10px 0"><label for="isrc">Cách vẽ tranh</label>
-  <select id="isrc" onchange="vui();saveSet()">
-    <option value="svg_ink">Vẽ tay bằng SVG · có bàn tay vẽ từng nét</option>
-    <option value="illustrated">Tranh AI Cloudflare</option>
-    <option value="horde">Tranh AI Horde</option>
-  </select>
-  <div id="cloudStyleBox" hidden>
-    <p id="cloudArtHint" class="hint">Gemini chia cảnh và soạn mô tả. Cloudflare vẽ tranh.</p>
-    <label for="cfStyle">Phong cách tranh AI</label>
-    <select id="cfStyle" onchange="saveSet()">
-      <option value="" disabled hidden>Chọn một kiểu vẽ cho dự án</option>
-      <option value="threeD">Hoạt hình 3D</option>
-      <option value="anime" selected>Anime điện ảnh</option>
-      <option value="portrait">Ảnh thực (như ảnh chụp)</option>
-    </select>
-    <p class="hint">Khi vẽ lại, cảnh dùng kiểu vẽ đã lưu. Cloudflare dùng ảnh chân dung tìm được cho người nổi tiếng. Mẫu bạn chọn bằng <strong>Lấy mẫu nhân vật</strong> trên cảnh ưng ý được ưu tiên.</p>
-    <p id="cloudStyleNotice" class="hint" hidden>Dự án cũ chưa có kiểu vẽ thống nhất. Hãy chọn một kiểu cho các cảnh chưa có thông tin hoặc dùng kiểu đã bỏ.</p>
+  <input type="hidden" id="isrc" value="hybrid">
+  <input type="hidden" id="cfStyle" value="anime">
+  <div id="cloudStyleBox" hidden><p id="cloudArtHint"></p></div>
+  <div id="svgStyleBox" hidden>
+    <input type="hidden" id="cmode" value="vivid">
+    <input type="checkbox" id="bgOn" checked hidden>
   </div>
-  <div id="svgStyleBox">
-    <label for="cmode">Màu tranh SVG</label>
-    <select id="cmode" onchange="applyPalette();saveSet()">
-      <option value="vivid">Màu</option>
-      <option value="bw">Đen trắng</option>
-    </select>
-    <label class="chk"><input type="checkbox" id="bgOn" checked onchange="saveSet()">Vẽ bối cảnh nền</label>
-  </div>
+  <div style="margin:10px 0">
+  <p class="hint">Gemini chia cảnh và sắp bố cục. Cloudflare minh họa bối cảnh. Web ghép nhân vật SVG và đạo cụ lên nền.</p>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="motionVid" onchange="mvUI();motion2DUI();saveSet()">Video kể chuyện chuyển động</label>
   <p class="hint" id="mvHint" hidden></p>
   <label class="chk" id="interaction2dRow" style="margin-top:8px"><input type="checkbox" id="interaction2d" onchange="motion2DUI();saveSet()">Hoạt hình 2D theo hành động trong truyện</label>
@@ -278,7 +261,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 
 <div class="box" id="galBox" hidden>
   <b>🖼 Xem trước tranh</b>
-  <p class="hint">Tranh nào chưa ưng thì bấm 🔄 Vẽ lại (muốn đổi nội dung tranh thì mở "Sửa mô tả tranh", sửa rồi bấm Vẽ lại). Khi ưng hết thì bấm nút xanh bên dưới để tạo giọng đọc và video.</p>
+  <p class="hint">Mở Chỉnh nhân vật và nền để sửa biểu cảm, tư thế, vị trí hoặc mô tả nền. Bấm Vẽ lại nhân vật hoặc Đổi nền AI để áp dụng. Khi ưng, bấm nút bên dưới để tạo giọng đọc và video.</p>
   <div id="gal" class="gal"></div>
   <button id="mkBtn" onclick="makeVideo()">✅ Ưng rồi, tạo giọng đọc và video</button>
   <button type="button" class="w" onclick="remakeVoices()">🔁 Tạo lại toàn bộ giọng</button>
@@ -369,6 +352,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 "use strict";var Mp4Muxer=(()=>{var e=Object.defineProperty,t=Object.getOwnPropertyDescriptor,i=Object.getOwnPropertyNames,s=Object.prototype.hasOwnProperty,a=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},r=(e,t,i)=>(a(e,t,"read from private field"),i?i.call(e):t.get(e)),n=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},o=(e,t,i,s)=>(a(e,t,"write to private field"),s?s.call(e,i):t.set(e,i),i),h=(e,t,i)=>(a(e,t,"access private method"),i),l={};((t,i)=>{for(var s in i)e(t,s,{get:i[s],enumerable:!0})})(l,{ArrayBufferTarget:()=>Me,FileSystemWritableFileStreamTarget:()=>Oe,Muxer:()=>It,StreamTarget:()=>We});var d,f,u,m,p,c,w,g,b=new Uint8Array(8),y=new DataView(b.buffer),k=e=>[(e%256+256)%256],T=e=>(y.setUint16(0,e,!1),[b[0],b[1]]),C=e=>(y.setUint32(0,e,!1),[b[1],b[2],b[3]]),v=e=>(y.setUint32(0,e,!1),[b[0],b[1],b[2],b[3]]),S=e=>(y.setUint32(0,Math.floor(e/2**32),!1),y.setUint32(4,e,!1),[b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]),x=e=>(y.setInt16(0,256*e,!1),[b[0],b[1]]),z=e=>(y.setInt32(0,65536*e,!1),[b[0],b[1],b[2],b[3]]),E=e=>(y.setInt32(0,2**30*e,!1),[b[0],b[1],b[2],b[3]]),A=(e,t=!1)=>{let i=Array(e.length).fill(null).map((t,i)=>e.charCodeAt(i));return t&&i.push(0),i},M=e=>e&&e[e.length-1],W=e=>{let t;for(let i of e)(!t||i.presentationTimestamp>t.presentationTimestamp)&&(t=i);return t},O=(e,t,i=!0)=>{let s=e*t;return i?Math.round(s):s},B=e=>{let t=e*(Math.PI/180),i=Math.cos(t),s=Math.sin(t);return[i,s,0,-s,i,0,0,0,1]},U=B(0),j=e=>[z(e[0]),z(e[1]),E(e[2]),z(e[3]),z(e[4]),E(e[5]),z(e[6]),z(e[7]),E(e[8])],D=e=>e?"object"!=typeof e?e:Array.isArray(e)?e.map(D):Object.fromEntries(Object.entries(e).map(([e,t])=>[e,D(t)])):e,R=e=>e>=0&&e<2**32,I=(e,t,i)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:i}),N=(e,t,i,s,a)=>I(e,[k(t),C(i),s??[]],a),V=e=>({type:"mdat",largeSize:e}),L=(e,t,i=!1)=>I("moov",null,[F(t,e),...e.map(e=>$(e,t)),i?me(e):null]),F=(e,t)=>{let i=O(Math.max(0,...t.filter(e=>e.samples.length>0).map(e=>{const t=W(e.samples);return t.presentationTimestamp+t.duration})),Ut),s=Math.max(...t.map(e=>e.id))+1,a=!R(e)||!R(i),r=a?S:v;return N("mvhd",+a,0,[r(e),r(e),v(Ut),r(i),z(1),x(1),Array(10).fill(0),j(U),Array(24).fill(0),v(s)])},$=(e,t)=>I("trak",null,[P(e,t),H(e,t)]),P=(e,t)=>{let i,s=W(e.samples),a=O(s?s.presentationTimestamp+s.duration:0,Ut),r=!R(t)||!R(a),n=r?S:v;return i="video"===e.info.type?"number"==typeof e.info.rotation?B(e.info.rotation):e.info.rotation:U,N("tkhd",+r,3,[n(t),n(t),v(e.id),v(0),n(a),Array(8).fill(0),T(0),T(0),x("audio"===e.info.type?1:0),T(0),j(i),z("video"===e.info.type?e.info.width:0),z("video"===e.info.type?e.info.height:0)])},H=(e,t)=>I("mdia",null,[_(e,t),q("video"===e.info.type?"vide":"soun"),G(e)]),_=(e,t)=>{let i=W(e.samples),s=O(i?i.presentationTimestamp+i.duration:0,e.timescale),a=!R(t)||!R(s),r=a?S:v;return N("mdhd",+a,0,[r(t),r(t),v(e.timescale),r(s),T(21956),T(0)])},q=e=>N("hdlr",0,0,[A("mhlr"),A(e),v(0),v(0),v(0),A("mp4-muxer-hdlr",!0)]),G=e=>I("minf",null,["video"===e.info.type?J():K(),Q(),Z(e)]),J=()=>N("vmhd",0,1,[T(0),T(0),T(0),T(0)]),K=()=>N("smhd",0,0,[T(0),T(0)]),Q=()=>I("dinf",null,[X()]),X=()=>N("dref",0,0,[v(1)],[Y()]),Y=()=>N("url ",0,1),Z=e=>{const t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some(e=>0!==e.sampleCompositionTimeOffset);return I("stbl",null,[ee(e),oe(e),he(e),le(e),de(e),fe(e),t?ue(e):null])},ee=e=>N("stsd",0,0,[v(1)],["video"===e.info.type?te(Se[e.info.codec],e):ne(ze[e.info.codec],e)]),te=(e,t)=>{return I(e,[Array(6).fill(0),T(1),T(0),T(0),Array(12).fill(0),T(t.info.width),T(t.info.height),v(4718592),v(4718592),v(0),T(1),Array(32).fill(0),T(24),(i=65535,y.setInt16(0,i,!1),[b[0],b[1]])],[xe[t.info.codec](t),t.info.decoderConfig.colorSpace?re(t):null]);var i},ie={bt709:1,bt470bg:5,smpte170m:6},se={bt709:1,smpte170m:6,"iec61966-2-1":13},ae={rgb:0,bt709:1,bt470bg:5,smpte170m:6},re=e=>I("colr",[A("nclx"),T(ie[e.info.decoderConfig.colorSpace.primaries]),T(se[e.info.decoderConfig.colorSpace.transfer]),T(ae[e.info.decoderConfig.colorSpace.matrix]),k((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),ne=(e,t)=>I(e,[Array(6).fill(0),T(1),T(0),T(0),v(0),T(t.info.numberOfChannels),T(16),T(0),T(0),z(t.info.sampleRate)],[Ee[t.info.codec](t)]),oe=e=>N("stts",0,0,[v(e.timeToSampleTable.length),e.timeToSampleTable.map(e=>[v(e.sampleCount),v(e.sampleDelta)])]),he=e=>{if(e.samples.every(e=>"key"===e.type))return null;let t=[...e.samples.entries()].filter(([,e])=>"key"===e.type);return N("stss",0,0,[v(t.length),t.map(([e])=>v(e+1))])},le=e=>N("stsc",0,0,[v(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map(e=>[v(e.firstChunk),v(e.samplesPerChunk),v(1)])]),de=e=>N("stsz",0,0,[v(0),v(e.samples.length),e.samples.map(e=>v(e.size))]),fe=e=>e.finalizedChunks.length>0&&M(e.finalizedChunks).offset>=2**32?N("co64",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>S(e.offset))]):N("stco",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>v(e.offset))]),ue=e=>N("ctts",0,0,[v(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map(e=>[v(e.sampleCount),v(e.sampleCompositionTimeOffset)])]),me=e=>I("mvex",null,e.map(pe)),pe=e=>N("trex",0,0,[v(e.id),v(1),v(0),v(0),v(0)]),ce=(e,t)=>I("moof",null,[we(e),...t.map(be)]),we=e=>N("mfhd",0,0,[v(e)]),ge=e=>{let t=0,i=0,s="delta"===e.type;return i|=+s,t|=s?1:2,t<<24|i<<16},be=e=>I("traf",null,[ye(e),ke(e),Te(e)]),ye=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let i=e.currentChunk.samples[1]??e.currentChunk.samples[0],s={duration:i.timescaleUnitsToNextSample,size:i.size,flags:ge(i)};return N("tfhd",0,131128,[v(e.id),v(s.duration),v(s.size),v(s.flags)])},ke=e=>N("tfdt",1,0,[S(O(e.currentChunk.startTimestamp,e.timescale))]),Te=e=>{let t=e.currentChunk.samples.map(e=>e.timescaleUnitsToNextSample),i=e.currentChunk.samples.map(e=>e.size),s=e.currentChunk.samples.map(ge),a=e.currentChunk.samples.map(t=>O(t.presentationTimestamp-t.decodeTimestamp,e.timescale)),r=new Set(t),n=new Set(i),o=new Set(s),h=new Set(a),l=2===o.size&&s[0]!==s[1],d=r.size>1,f=n.size>1,u=!l&&o.size>1,m=h.size>1||[...h].some(e=>0!==e),p=0;return p|=1,p|=4*+l,p|=256*+d,p|=512*+f,p|=1024*+u,p|=2048*+m,N("trun",1,p,[v(e.currentChunk.samples.length),v(e.currentChunk.offset-e.currentChunk.moofOffset||0),l?v(s[0]):[],e.currentChunk.samples.map((e,r)=>{return[d?v(t[r]):[],f?v(i[r]):[],u?v(s[r]):[],m?(n=a[r],y.setInt32(0,n,!1),[b[0],b[1],b[2],b[3]]):[]];var n})])},Ce=(e,t)=>N("tfra",1,0,[v(e.id),v(63),v(e.finalizedChunks.length),e.finalizedChunks.map(i=>[S(O(i.startTimestamp,e.timescale)),S(i.moofOffset),v(t+1),v(1),v(1)])]),ve=()=>N("mfro",0,0,[v(0)]),Se={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},xe={avc:e=>e.info.decoderConfig&&I("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),hevc:e=>e.info.decoderConfig&&I("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),vp9:e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let i=t.codec.split("."),s=Number(i[1]),a=Number(i[2]),r=0+(Number(i[3])<<4)+Number(t.colorSpace.fullRange);return N("vpcC",1,0,[k(s),k(a),k(r),k(2),k(2),k(2),T(0)])},av1:()=>I("av1C",[129,0,0,0])},ze={aac:"mp4a",opus:"Opus"},Ee={aac:e=>{let t=new Uint8Array(e.info.decoderConfig.description);return N("esds",0,0,[v(58753152),k(32+t.byteLength),T(1),k(0),v(75530368),k(18+t.byteLength),k(64),k(21),C(0),v(130071),v(130071),v(92307584),k(t.byteLength),...t,v(109084800),k(1),k(2)])},opus:e=>{let t=3840,i=0;const s=e.info.decoderConfig?.description;if(s){if(s.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");const e=ArrayBuffer.isView(s)?new DataView(s.buffer,s.byteOffset,s.byteLength):new DataView(s);t=e.getUint16(10,!0),i=e.getInt16(14,!0)}return I("dOps",[k(0),k(e.info.numberOfChannels),T(t),v(e.info.sampleRate),x(i),k(0)])}},Ae=(Symbol("isTarget"),class{}),Me=class extends Ae{constructor(){super(...arguments),this.buffer=null}},We=class extends Ae{constructor(e){if(super(),this.options=e,"object"!=typeof e)throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if("function"!=typeof e.onData)throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(void 0!==e.chunked&&"boolean"!=typeof e.chunked)throw new TypeError("options.chunked, when provided, must be a boolean.");if(void 0!==e.chunkSize&&(!Number.isInteger(e.chunkSize)||e.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer.")}},Oe=class extends Ae{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(void 0!==t&&"object"!=typeof t)throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&void 0!==t.chunkSize&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},Be=class{constructor(){this.pos=0,n(this,d,new Uint8Array(8)),n(this,f,new DataView(r(this,d).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){r(this,f).setUint32(0,e,!1),this.write(r(this,d).subarray(0,4))}writeU64(e){r(this,f).setUint32(0,Math.floor(e/2**32),!1),r(this,f).setUint32(4,e,!1),this.write(r(this,d).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)r(this,f).setUint8(t%8,e.charCodeAt(t)),t%8==7&&this.write(r(this,d));e.length%8!=0&&this.write(r(this,d).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let t of e.children)t&&this.writeBox(t);let i=this.pos,s=e.size??i-t;this.seek(t),this.writeBoxHeader(e,s),this.seek(i)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children){return this.measureBoxHeader(e)+e.contents.byteLength}{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let i of e.children)i&&(t+=this.measureBox(i));return t}}};d=new WeakMap,f=new WeakMap;var Ue,je,De=class extends Be{constructor(e){super(),n(this,w),n(this,u,void 0),n(this,m,new ArrayBuffer(65536)),n(this,p,new Uint8Array(r(this,m))),n(this,c,0),o(this,u,e)}write(e){h(this,w,g).call(this,this.pos+e.byteLength),r(this,p).set(e,this.pos),this.pos+=e.byteLength,o(this,c,Math.max(r(this,c),this.pos))}finalize(){h(this,w,g).call(this,this.pos),r(this,u).buffer=r(this,m).slice(0,Math.max(r(this,c),this.pos))}};u=new WeakMap,m=new WeakMap,p=new WeakMap,c=new WeakMap,w=new WeakSet,g=function(e){let t=r(this,m).byteLength;for(;t<e;)t*=2;if(t===r(this,m).byteLength)return;let i=new ArrayBuffer(t),s=new Uint8Array(i);s.set(r(this,p),0),o(this,m,i),o(this,p,s)};var Re=class extends Be{constructor(e){super(),n(this,Ue,void 0),n(this,je,[]),o(this,Ue,e)}write(e){r(this,je).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(0===r(this,je).length)return;let e=[],t=[...r(this,je)].sort((e,t)=>e.start-t.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let s=e[e.length-1],a=t[i];a.start<=s.start+s.size?s.size=Math.max(s.size,a.start+a.data.byteLength-s.start):e.push({start:a.start,size:a.data.byteLength})}for(let t of e){t.data=new Uint8Array(t.size);for(let e of r(this,je))t.start<=e.start&&e.start<t.start+t.size&&t.data.set(e.data,e.start-t.start);r(this,Ue).options.onData?.(t.data,t.start)}r(this,je).length=0}finalize(){}};Ue=new WeakMap,je=new WeakMap;var Ie,Ne,Ve,Le,Fe,$e,Pe,He,_e,qe,Ge,Je=class extends Be{constructor(e){if(super(),n(this,Le),n(this,$e),n(this,He),n(this,qe),n(this,Ie,void 0),n(this,Ne,void 0),n(this,Ve,[]),o(this,Ie,e),o(this,Ne,e.options?.chunkSize??16777216),!Number.isInteger(r(this,Ne))||r(this,Ne)<1024)throw new Error("Invalid StreamTarget options: chunkSize must be an integer not smaller than 1024.")}write(e){h(this,Le,Fe).call(this,e,this.pos),h(this,qe,Ge).call(this),this.pos+=e.byteLength}finalize(){h(this,qe,Ge).call(this,!0)}};Ie=new WeakMap,Ne=new WeakMap,Ve=new WeakMap,Le=new WeakSet,Fe=function(e,t){let i=r(this,Ve).findIndex(e=>e.start<=t&&t<e.start+r(this,Ne));-1===i&&(i=h(this,He,_e).call(this,t));let s=r(this,Ve)[i],a=t-s.start,n=e.subarray(0,Math.min(r(this,Ne)-a,e.byteLength));s.data.set(n,a);let o={start:a,end:a+n.byteLength};if(h(this,$e,Pe).call(this,s,o),0===s.written[0].start&&s.written[0].end===r(this,Ne)&&(s.shouldFlush=!0),r(this,Ve).length>2){for(let e=0;e<r(this,Ve).length-1;e++)r(this,Ve)[e].shouldFlush=!0;h(this,qe,Ge).call(this)}n.byteLength<e.byteLength&&h(this,Le,Fe).call(this,e.subarray(n.byteLength),t+n.byteLength)},$e=new WeakSet,Pe=function(e,t){let i=0,s=e.written.length-1,a=-1;for(;i<=s;){let r=Math.floor(i+(s-i+1)/2);e.written[r].start<=t.start?(i=r+1,a=r):s=r-1}for(e.written.splice(a+1,0,t),(-1===a||e.written[a].end<t.start)&&a++;a<e.written.length-1&&e.written[a].end>=e.written[a+1].start;)e.written[a].end=Math.max(e.written[a].end,e.written[a+1].end),e.written.splice(a+1,1)},He=new WeakSet,_e=function(e){let t={start:Math.floor(e/r(this,Ne))*r(this,Ne),data:new Uint8Array(r(this,Ne)),written:[],shouldFlush:!1};return r(this,Ve).push(t),r(this,Ve).sort((e,t)=>e.start-t.start),r(this,Ve).indexOf(t)},qe=new WeakSet,Ge=function(e=!1){for(let t=0;t<r(this,Ve).length;t++){let i=r(this,Ve)[t];if(i.shouldFlush||e){for(let e of i.written)r(this,Ie).options.onData?.(i.data.subarray(e.start,e.end),i.start+e.start);r(this,Ve).splice(t--,1)}}};var Ke,Qe,Xe,Ye,Ze,et,tt,it,st,at,rt,nt,ot,ht,lt,dt,ft,ut,mt,pt,ct,wt,gt,bt,yt,kt,Tt,Ct,vt,St,xt,zt,Et,At,Mt,Wt,Ot,Bt=class extends Je{constructor(e){super(new We({onData:(t,i)=>e.stream.write({type:"write",data:t,position:i}),chunkSize:e.options?.chunkSize}))}},Ut=1e3,jt=["avc","hevc","vp9","av1"],Dt=["aac","opus"],Rt=["strict","offset","cross-track-offset"],It=class{constructor(e){if(n(this,ot),n(this,lt),n(this,ft),n(this,mt),n(this,ct),n(this,gt),n(this,yt),n(this,Tt),n(this,vt),n(this,xt),n(this,Et),n(this,Mt),n(this,Ke,void 0),n(this,Qe,void 0),n(this,Xe,void 0),n(this,Ye,void 0),n(this,Ze,null),n(this,et,null),n(this,tt,Math.floor(Date.now()/1e3)+2082844800),n(this,it,[]),n(this,st,1),n(this,at,[]),n(this,rt,[]),n(this,nt,!1),h(this,ot,ht).call(this,e),e.video=D(e.video),e.audio=D(e.audio),e.fastStart=D(e.fastStart),this.target=e.target,o(this,Ke,{firstTimestampBehavior:"strict",...e}),e.target instanceof Me)o(this,Qe,new De(e.target));else if(e.target instanceof We)o(this,Qe,e.target.options?.chunked?new Je(e.target):new Re(e.target));else{if(!(e.target instanceof Oe))throw new Error(`Invalid target: ${e.target}`);o(this,Qe,new Bt(e.target))}h(this,mt,pt).call(this),h(this,lt,dt).call(this)}addVideoChunk(e,t,i,s){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&"object"!=typeof t)throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(void 0!==s&&!Number.isFinite(s))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let a=new Uint8Array(e.byteLength);e.copyTo(a),this.addVideoChunkRaw(a,e.type,i??e.timestamp,e.duration,t,s)}addVideoChunkRaw(e,t,i,s,a,n){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(void 0!==n&&!Number.isFinite(n))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(h(this,Mt,Wt).call(this),!r(this,Ke).video)throw new Error("No video track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,Ze).samples.length===r(this,Ke).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedVideoChunks}).`);let o=h(this,gt,bt).call(this,r(this,Ze),e,t,i,s,a,n);if("fragmented"===r(this,Ke).fastStart&&r(this,et)){for(;r(this,rt).length>0&&r(this,rt)[0].decodeTimestamp<=o.decodeTimestamp;){let e=r(this,rt).shift();h(this,yt,kt).call(this,r(this,et),e)}o.decodeTimestamp<=r(this,et).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,Ze),o):r(this,at).push(o)}else h(this,yt,kt).call(this,r(this,Ze),o)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&"object"!=typeof t)throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let s=new Uint8Array(e.byteLength);e.copyTo(s),this.addAudioChunkRaw(s,e.type,i??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,i,s,a){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(h(this,Mt,Wt).call(this),!r(this,Ke).audio)throw new Error("No audio track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,et).samples.length===r(this,Ke).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedAudioChunks}).`);let n=h(this,gt,bt).call(this,r(this,et),e,t,i,s,a);if("fragmented"===r(this,Ke).fastStart&&r(this,Ze)){for(;r(this,at).length>0&&r(this,at)[0].decodeTimestamp<=n.decodeTimestamp;){let e=r(this,at).shift();h(this,yt,kt).call(this,r(this,Ze),e)}n.decodeTimestamp<=r(this,Ze).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,et),n):r(this,rt).push(n)}else h(this,yt,kt).call(this,r(this,et),n)}finalize(){if(r(this,nt))throw new Error("Cannot finalize a muxer more than once.");if("fragmented"===r(this,Ke).fastStart){for(let e of r(this,at))h(this,yt,kt).call(this,r(this,Ze),e);for(let e of r(this,rt))h(this,yt,kt).call(this,r(this,et),e);h(this,xt,zt).call(this,!1)}else r(this,Ze)&&h(this,vt,St).call(this,r(this,Ze)),r(this,et)&&h(this,vt,St).call(this,r(this,et));let e=[r(this,Ze),r(this,et)].filter(Boolean);if("in-memory"===r(this,Ke).fastStart){let t;for(let i=0;i<2;i++){let i=L(e,r(this,tt)),s=r(this,Qe).measureBox(i);t=r(this,Qe).measureBox(r(this,Ye));let a=r(this,Qe).pos+s+t;for(let e of r(this,it)){e.offset=a;for(let{data:i}of e.samples)a+=i.byteLength,t+=i.byteLength}if(a<2**32)break;t>=2**32&&(r(this,Ye).largeSize=!0)}let i=L(e,r(this,tt));r(this,Qe).writeBox(i),r(this,Ye).size=t,r(this,Qe).writeBox(r(this,Ye));for(let e of r(this,it))for(let t of e.samples)r(this,Qe).write(t.data),t.data=null}else if("fragmented"===r(this,Ke).fastStart){let t=r(this,Qe).pos,i=(e=>I("mfra",null,[...e.map(Ce),ve()]))(e);r(this,Qe).writeBox(i);let s=r(this,Qe).pos-t;r(this,Qe).seek(r(this,Qe).pos-4),r(this,Qe).writeU32(s)}else{let t=r(this,Qe).offsets.get(r(this,Ye)),i=r(this,Qe).pos-t;r(this,Ye).size=i,r(this,Ye).largeSize=i>=2**32,r(this,Qe).patchBox(r(this,Ye));let s=L(e,r(this,tt));if("object"==typeof r(this,Ke).fastStart){r(this,Qe).seek(r(this,Xe)),r(this,Qe).writeBox(s);let e=t-r(this,Qe).pos;r(this,Qe).writeBox({type:"free",size:e})}else r(this,Qe).writeBox(s)}h(this,Et,At).call(this),r(this,Qe).finalize(),o(this,nt,!0)}};return Ke=new WeakMap,Qe=new WeakMap,Xe=new WeakMap,Ye=new WeakMap,Ze=new WeakMap,et=new WeakMap,tt=new WeakMap,it=new WeakMap,st=new WeakMap,at=new WeakMap,rt=new WeakMap,nt=new WeakMap,ot=new WeakSet,ht=function(e){if("object"!=typeof e)throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Ae))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!jt.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);const t=e.video.rotation;if("number"==typeof t&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(9!==t.length||t.some(e=>"number"!=typeof e)))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(void 0!==e.video.frameRate&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!Dt.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!Rt.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if("object"==typeof e.fastStart){if(e.video){if(void 0===e.fastStart.expectedVideoChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(void 0===e.fastStart.expectedAudioChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.")},lt=new WeakSet,dt=function(){var e;if(r(this,Qe).writeBox((e={holdsAvc:"avc"===r(this,Ke).video?.codec,fragmented:"fragmented"===r(this,Ke).fastStart}).fragmented?I("ftyp",[A("iso5"),v(512),A("iso5"),A("iso6"),A("mp41")]):I("ftyp",[A("isom"),v(512),A("isom"),e.holdsAvc?A("avc1"):[],A("mp41")])),o(this,Xe,r(this,Qe).pos),"in-memory"===r(this,Ke).fastStart)o(this,Ye,V(!1));else if("fragmented"===r(this,Ke).fastStart);else{if("object"==typeof r(this,Ke).fastStart){let e=h(this,ft,ut).call(this);r(this,Qe).seek(r(this,Qe).pos+e)}o(this,Ye,V(!0)),r(this,Qe).writeBox(r(this,Ye))}h(this,Et,At).call(this)},ft=new WeakSet,ut=function(){if("object"!=typeof r(this,Ke).fastStart)return;let e=0,t=[r(this,Ke).fastStart.expectedVideoChunks,r(this,Ke).fastStart.expectedAudioChunks];for(let i of t)i&&(e+=8*Math.ceil(2/3*i),e+=4*i,e+=12*Math.ceil(2/3*i),e+=4*i,e+=8*i);return e+=4096,e},mt=new WeakSet,pt=function(){if(r(this,Ke).video&&o(this,Ze,{id:1,info:{type:"video",codec:r(this,Ke).video.codec,width:r(this,Ke).video.width,height:r(this,Ke).video.height,rotation:r(this,Ke).video.rotation??0,decoderConfig:null},timescale:r(this,Ke).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),r(this,Ke).audio&&(o(this,et,{id:r(this,Ke).video?2:1,info:{type:"audio",codec:r(this,Ke).audio.codec,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate,decoderConfig:null},timescale:r(this,Ke).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),"aac"===r(this,Ke).audio.codec)){let e=h(this,ct,wt).call(this,2,r(this,Ke).audio.sampleRate,r(this,Ke).audio.numberOfChannels);r(this,et).info.decoderConfig={codec:r(this,Ke).audio.codec,description:e,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate}}},ct=new WeakSet,wt=function(e,t,i){let s=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),a=i,r="";r+=e.toString(2).padStart(5,"0"),r+=s.toString(2).padStart(4,"0"),15===s&&(r+=t.toString(2).padStart(24,"0")),r+=a.toString(2).padStart(4,"0");let n=8*Math.ceil(r.length/8);r=r.padEnd(n,"0");let o=new Uint8Array(r.length/8);for(let e=0;e<r.length;e+=8)o[e/8]=parseInt(r.slice(e,e+8),2);return o},gt=new WeakSet,bt=function(e,t,i,s,a,r,n){let o=s/1e6,l=(s-(n??0))/1e6,d=a/1e6,f=h(this,Tt,Ct).call(this,o,l,e);return o=f.presentationTimestamp,l=f.decodeTimestamp,r?.decoderConfig&&(null===e.info.decoderConfig?e.info.decoderConfig=r.decoderConfig:Object.assign(e.info.decoderConfig,r.decoderConfig)),{presentationTimestamp:o,decodeTimestamp:l,duration:d,data:t,size:t.byteLength,type:i,timescaleUnitsToNextSample:O(d,e.timescale)}},yt=new WeakSet,kt=function(e,t){"fragmented"!==r(this,Ke).fastStart&&e.samples.push(t);const i=O(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(null!==e.lastTimescaleUnits){let s=O(t.decodeTimestamp,e.timescale,!1),a=Math.round(s-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=a,e.lastSample.timescaleUnitsToNextSample=a,"fragmented"!==r(this,Ke).fastStart){let t=M(e.timeToSampleTable);1===t.sampleCount?(t.sampleDelta=a,t.sampleCount++):t.sampleDelta===a?t.sampleCount++:(t.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:a}));const s=M(e.compositionTimeOffsetTable);s.sampleCompositionTimeOffset===i?s.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i})}}else e.lastTimescaleUnits=0,"fragmented"!==r(this,Ke).fastStart&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:O(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i}));e.lastSample=t;let s=!1;if(e.currentChunk){let i=t.presentationTimestamp-e.currentChunk.startTimestamp;if("fragmented"===r(this,Ke).fastStart){e===(r(this,Ze)??r(this,et))&&"key"===t.type&&i>=1&&(s=!0,h(this,xt,zt).call(this))}else s=i>=.5}else s=!0;s&&(e.currentChunk&&h(this,vt,St).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)},Tt=new WeakSet,Ct=function(e,t,i){const s="strict"===r(this,Ke).firstTimestampBehavior,a=-1===i.lastDecodeTimestamp;if(s&&a&&0!==t)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.\n\nIf you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.\n`);if("offset"===r(this,Ke).firstTimestampBehavior||"cross-track-offset"===r(this,Ke).firstTimestampBehavior){let s;void 0===i.firstDecodeTimestamp&&(i.firstDecodeTimestamp=t),s="offset"===r(this,Ke).firstTimestampBehavior?i.firstDecodeTimestamp:Math.min(r(this,Ze)?.firstDecodeTimestamp??1/0,r(this,et)?.firstDecodeTimestamp??1/0),t-=s,e-=s}if(t<i.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${1e6*i.lastDecodeTimestamp} to ${1e6*t}).`);return i.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}},vt=new WeakSet,St=function(e){if("fragmented"===r(this,Ke).fastStart)throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk)if(e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),0!==e.compactlyCodedChunkTable.length&&M(e.compactlyCodedChunkTable).samplesPerChunk===e.currentChunk.samples.length||e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),"in-memory"!==r(this,Ke).fastStart){e.currentChunk.offset=r(this,Qe).pos;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null;h(this,Et,At).call(this)}else e.currentChunk.offset=0},xt=new WeakSet,zt=function(e=!0){if("fragmented"!==r(this,Ke).fastStart)throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[r(this,Ze),r(this,et)].filter(e=>e&&e.currentChunk);if(0===t.length)return;let i=(s=this,a=st,{set _(e){o(s,a,e,n)},get _(){return r(s,a,l)}})._++;var s,a,n,l;if(1===i){let e=L(t,r(this,tt),!0);r(this,Qe).writeBox(e)}let d=r(this,Qe).pos,f=ce(i,t);r(this,Qe).writeBox(f);{let e=V(!1),i=0;for(let e of t)for(let t of e.currentChunk.samples)i+=t.size;let s=r(this,Qe).measureBox(e)+i;s>=2**32&&(e.largeSize=!0,s=r(this,Qe).measureBox(e)+i),e.size=s,r(this,Qe).writeBox(e)}for(let e of t){e.currentChunk.offset=r(this,Qe).pos,e.currentChunk.moofOffset=d;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null}let u=r(this,Qe).pos;r(this,Qe).seek(r(this,Qe).offsets.get(f));let m=ce(i,t);r(this,Qe).writeBox(m),r(this,Qe).seek(u);for(let e of t)e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),e.currentChunk=null;e&&h(this,Et,At).call(this)},Et=new WeakSet,At=function(){r(this,Qe)instanceof Re&&r(this,Qe).flush()},Mt=new WeakSet,Wt=function(){if(r(this,nt))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")},Ot=l,((a,r,n,o)=>{if(r&&"object"==typeof r||"function"==typeof r)for(let h of i(r))s.call(a,h)||h===n||e(a,h,{get:()=>r[h],enumerable:!(o=t(r,h))||o.enumerable});return a})(e({},"__esModule",{value:!0}),Ot)})();"object"==typeof module&&"object"==typeof module.exports&&Object.assign(module.exports,Mp4Muxer);
 </script>
 <script src="./interaction-2d.js?v=2"></script>
+<script src="./scene-svg.js?v=1"></script>
 <script>
 let W = 1280, H = 720, fm = {};
 const C = 16;
@@ -408,7 +392,7 @@ const log = m => {
 };
 const A = () => ctxA || (ctxA = new (window.AudioContext || window.webkitAudioContext)());
 
-const CF = ['aiProvider', 'fmt', 'nimg', 'keys', 'isrc', 'cfStyle', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d', 'keepNarration'];
+const CF = ['aiProvider', 'fmt', 'nimg', 'keys', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d', 'keepNarration'];
 const CLOUD_STYLE_NAMES = { threeD: 'Hoạt hình 3D', anime: 'Anime điện ảnh', portrait: 'Ảnh thực' };
 const validCloudStyle = value => Object.hasOwn(CLOUD_STYLE_NAMES, value) ? value : '';
 function setFmt() {
@@ -478,7 +462,7 @@ function importSet(inp) {
         }
       });
       if (!n) throw new Error('không thấy mục cài đặt nào');
-      if (!isIllustratedMode()) $('isrc').value = 'svg_ink'; $('style').value = 'ref';
+      $('isrc').value = 'hybrid'; $('cmode').value = 'vivid'; $('style').value = 'ref';
       vui(); nimgHint(); if (typeof styleUI === 'function') styleUI(); saveSet();
       alert('Đã nạp cài đặt từ file sao lưu.');
     } catch (e) { alert('File này không đọc được: ' + e.message); }
@@ -533,21 +517,21 @@ function isIllustratedMode(mode = $('isrc').value) {
   return mode === 'illustrated' || mode === 'horde';
 }
 function storyProvider() {
-  return !isIllustratedMode() && $('aiProvider').value === 'cloudflare' ? 'cloudflare' : 'gemini';
+  return $('isrc').value !== 'hybrid' && !isIllustratedMode() && $('aiProvider').value === 'cloudflare' ? 'cloudflare' : 'gemini';
 }
 function vui() {
-  const mode = $('isrc').value, cloudArt = isIllustratedMode(mode), cloud = storyProvider() === 'cloudflare';
-  $('svgProviderBox').hidden = cloudArt;
-  $('cloudStyleBox').hidden = !cloudArt;
-  $('svgStyleBox').hidden = cloudArt;
+  const mode = $('isrc').value, combined = mode === 'hybrid', cloudArt = isIllustratedMode(mode), cloud = storyProvider() === 'cloudflare';
+  $('svgProviderBox').hidden = combined || cloudArt;
+  $('cloudStyleBox').hidden = combined || !cloudArt;
+  $('svgStyleBox').hidden = combined || cloudArt;
   if (!$('cmode').value) $('cmode').value = 'vivid';
   if ($('cloudStyleNotice')) $('cloudStyleNotice').hidden = !cloudArt || !!$('cfStyle').value;
-  $('cloudflareSettings').hidden = !(mode === 'illustrated' || cloud);
+  $('cloudflareSettings').hidden = !(combined || mode === 'illustrated' || cloud);
   if ($('hordeSettings')) $('hordeSettings').hidden = mode !== 'horde';
   if ($('cloudArtHint')) $('cloudArtHint').textContent = mode === 'horde'
     ? 'AI Horde vẽ theo mô tả cảnh và có thể phải xếp hàng. Chọn xong, bấm Chạy bù để vẽ các cảnh còn thiếu.'
     : 'Gemini chia cảnh và soạn mô tả. Cloudflare vẽ tranh.';
-  $('gemKeyLabel').textContent = cloudArt
+  $('gemKeyLabel').textContent = combined || cloudArt
     ? 'API key Gemini dùng để chia cảnh và soạn mô tả tranh (mỗi key một dòng)'
     : cloud
     ? 'API key Gemini (chỉ cần nếu dùng giọng Gemini hoặc chép lời từ clip)'
@@ -557,13 +541,16 @@ function vui() {
   $('hfBox').hidden = !(mode === 'free_img' || mode === 'img' || mode === 'ai3d');
   $('ai3dHint').hidden = mode !== 'ai3d';
   $('aiRefBox').hidden = mode !== 'ai3d';
-  if ($('styleHint')) $('styleHint').hidden = mode === 'ai3d' || cloudArt;
-  $('spriteBox').hidden = cloudArt;
+  if ($('styleHint')) $('styleHint').hidden = combined || mode === 'ai3d' || cloudArt;
+  $('spriteBox').hidden = combined || cloudArt;
   try { mvUI(); } catch (e) { /* ô motionVid chưa có */ }
   motion2DUI();
   document.querySelectorAll('.camera-scene, .reference-scene').forEach(button => {
     const scene = scenes[Number(button.dataset.scene)];
     button.hidden = button.classList.contains('reference-scene') ? !canPinArtwork(scene) : !canTuneIllustrationCamera(scene);
+  });
+  document.querySelectorAll('.art-retry').forEach(button => {
+    button.hidden = !showArtRetry(scenes[Number(button.dataset.scene)], button.dataset.action);
   });
 }
 try {
@@ -576,7 +563,7 @@ try {
   });
   if (o.keys || o.aiProvider === 'cloudflare' || $('cfAccountId').value) $('set').open = false;
 } catch (e) {}
-if (!isIllustratedMode()) $('isrc').value = 'svg_ink'; $('style').value = 'ref';
+$('isrc').value = 'hybrid'; $('cmode').value = 'vivid'; $('style').value = 'ref';
 if (!validCloudStyle($('cfStyle').value)) $('cfStyle').value = 'anime';
 vui();
 $('set').addEventListener('input', saveSet);
@@ -725,7 +712,9 @@ async function cfCall(payload, timeout = 95000) {
       if (CF_TRANSIENT_CODES.includes(data.error?.code) || [502, 503, 504].includes(response.status)) {
         throw new CloudflareTemporaryError(data.error?.message ? msg : 'Cloudflare hoặc Vercel chưa trả lời kịp.');
       }
-      throw new Error(msg);
+      const error = new Error(msg);
+      error.code = data.error?.code;
+      throw error;
     }
     return data;
   } catch (e) {
@@ -757,9 +746,16 @@ async function testCloudflare() {
   out.textContent = 'Đang kiểm tra kết nối Cloudflare…';
   out.style.color = '#555';
   try {
-    const data = await cfCall({ kind: 'text', parts: [{ text: 'Reply only with OK.' }], probe: true }, 45000);
-    if (!data.text) throw new Error('Cloudflare không trả văn bản.');
-    out.textContent = 'Kết nối Cloudflare thành công. Chọn Tranh AI Cloudflare trong phần tạo video để thử vẽ.';
+    if ($('isrc').value === 'hybrid') {
+      const prompt = SceneSvg.backgroundPrompt('16:9', 'A quiet living room with an ochre sofa and a small plant.', 'day');
+      const data = await cfCall({ kind: 'image', parts: [{ text: prompt }], aspect: '16:9', fallbackPrompt: prompt, probe: true }, 90000);
+      if (!data.image?.data) throw new Error('Cloudflare không trả ảnh nền.');
+      out.textContent = 'Cloudflare đã tạo ảnh nền thử thành công.';
+    } else {
+      const data = await cfCall({ kind: 'text', parts: [{ text: 'Reply only with OK.' }], probe: true }, 45000);
+      if (!data.text) throw new Error('Cloudflare không trả văn bản.');
+      out.textContent = 'Cloudflare đã kết nối.';
+    }
     out.style.color = '#15803d';
   } catch (e) {
     out.textContent = e.message;
@@ -1048,6 +1044,11 @@ function motion2DUI() {
 
 async function refineBatch(sc, part, from, backup) {
   const list = part.map((x, i) => `${from + i + 1}. ${x.text}`).join('\n');
+  const compositionRule = $('isrc').value === 'hybrid' ? `
+- composition.place: mã tiếng Anh ngắn, cụ thể và giữ nguyên tuyệt đối qua các cảnh cùng địa điểm (ví dụ family-living-room). composition.background: mô tả bối cảnh cố định bằng tiếng Anh, chỉ gồm địa điểm, kiến trúc, nội thất, vật tĩnh, không có người, tên nhân vật, hành động hay đạo cụ cầm tay. composition.light: day, evening hoặc night. Giữ mã, mô tả và thời điểm giữa các cảnh cùng bối cảnh. Chỉ thay khi lời kể có thay đổi.
+- composition.actors: mỗi vai thực sự xuất hiện có role, x (17–83 phần trăm chiều ngang), floor (72–90 phần trăm chiều cao tính tới chân), scale (0.55 trẻ nhỏ, 1 người lớn, 1.2 cận cảnh), face (neutral, happy, angry, sad, surprised, worried), pose (stand, sit, kneel, hips, reach, walk), facing (left, right). Cho các nhân vật nhìn về phía người/vật đang tương tác. Dàn bố cục tránh đè hình.
+- composition.props: đồ vật thiết yếu của hành động, tối đa 4. Mỗi vật có type là tên tiếng Anh ngắn, x và floor cùng hệ tọa độ, scale khoảng 0.5–1.5, hand là vai đang cầm hoặc chuỗi rỗng. Ví dụ type: blocks (khối đồ chơi), key, cup, letter, phone, book, box, cash, bag, chair. Dùng SVG cho người và đồ vật tương tác. Khi khung chỉ có nơi chốn hoặc vật, đặt cast rỗng.
+` : '';
   const motionRule = interactionOn() ? `- Với cảnh có hành động diễn ra trực tiếp trong câu kể, có thể thêm motion vào mục JSON của cảnh. Dạng motion: {"action":"drink","actor":"MAIN","target":"SECOND","item":"cup","pose":"sit","cue":"nguyên văn 2 đến 6 từ tiếng Việt từ lời kể ở đúng lúc có động tác"}. action chỉ được là: ${Object.keys(StoryMotion.labels).join(', ')}. give là đưa đồ trực tiếp giữa hai người, actor là người đưa, target là người nhận. pick là nhặt đồ từ mặt đất. openDoor là mở cửa, openBox là mở nắp hộp/rương. wave là vẫy tay bằng cử động cổ tay, write là viết bằng bút trên giấy hoặc sổ. launch và separate chỉ dùng cho tên lửa đang phóng hoặc đang tách tầng thật sự. item chỉ được là cup, bottle, key, book, phone, letter, box, bag, spoon, food hoặc để trống. pose dùng sit hoặc stand. Không thêm motion nếu hành động chỉ là ý định, được nhắc trong lời thoại mà không diễn ra, hoặc cần tay chân hay đạo cụ không phù hợp.` : '';
   const p = `Bạn là đạo diễn storyboard cho video minh họa truyện vẽ tay. Mỗi cảnh cần giúp người xem hiểu đúng diễn biến ngay cả khi tắt tiếng.
 - Với mỗi lời kể, chọn một khoảnh khắc có ý nghĩa kể chuyện nhất. Ghi cast là danh sách các vai thực sự có mặt trong khung, để [] nếu cảnh chỉ có đồ vật hoặc bối cảnh. Viết rõ ai đang làm gì, với ai hoặc với vật nào, và hành động diễn ra ở đúng địa điểm nào. Đừng vẽ cả chuỗi sự kiện hoặc chen các vật chỉ được nhắc thoáng qua.
@@ -1058,7 +1059,8 @@ async function refineBatch(sc, part, from, backup) {
 - set: chọn một từ trong ${SET_KEYS.join(', ')}. continuity (tiếng Anh): chi tiết cần giữ từ cảnh trước, như vị trí, quần áo hoặc đạo cụ đang cầm, hoặc mô tả rõ chỗ đổi thời gian/địa điểm. Để trống nếu không có gì phải giữ. Không bê hành động cảnh trước vào cảnh hiện tại.
 - must: 1-4 chi tiết thiết yếu trực tiếp chứng minh diễn biến (tiếng Anh). visibleResult (tiếng Anh) là kết quả cần nhìn thấy, phân biệt thành công, thất bại, ý định và sự kiện đã xảy ra. avoid là chi tiết mâu thuẫn dễ vẽ nhầm. Hai vật đang va chạm trên không thì vẽ vật ở đúng nơi va chạm. Người ở phòng điều khiển chỉ xuất hiện trong cảnh phản ứng riêng. Nhiều lần thất bại thì chọn một lần có căn cứ, để web hiển thị số lần. Không tự thêm vụ nổ, tai nạn hoặc nguyên nhân nếu lời kể chưa nêu.
 ${motionRule}
-Trả duy nhất JSON {"shots":[{"id":${from + 1},"type":"PERSON","shot":"MEDIUM","action":"...","staging":"...","set":"home","continuity":"","cast":["MAIN"],"visibleResult":"...","avoid":"...","must":["..."]}]} gồm ${part.length} mục, ID là số đứng trước lời kể, không đổi thứ tự.
+${compositionRule}
+Trả duy nhất JSON {"shots":[{"id":${from + 1},"type":"PERSON","shot":"MEDIUM","action":"...","staging":"...","set":"home","continuity":"","cast":["MAIN"],"visibleResult":"...","avoid":"...","must":["..."],"composition":{"place":"family-living-room","background":"warm living room with a sofa against the back wall","light":"day","actors":[{"role":"MAIN","x":32,"floor":83,"scale":1,"face":"angry","pose":"hips","facing":"right"}],"props":[]}}]} gồm ${part.length} mục, ID là số đứng trước lời kể, không đổi thứ tự.
 Cốt truyện: ${sc.story || ''}
 Bối cảnh: ${sc.setting || ''}
 Dấu hiệu văn hóa/thời đại: ${sc.identity || ''}
@@ -1077,12 +1079,13 @@ ${list}`;
     if (!Number.isInteger(id) || id <= from || id > from + part.length) continue;
     const brief = storyboardBrief(shot);
     const visibleCast = Array.isArray(shot.cast) ? [...new Set(shot.cast.filter(role => ART_ROLES.includes(role)))] : null;
-    briefs.set(id, briefs.has(id) || !brief ? null : { brief, motion: shot.motion, visibleCast });
+    briefs.set(id, briefs.has(id) || !brief ? null : { brief, motion: shot.motion, visibleCast, composition: shot.composition });
   }
   return part.map((scene, i) => {
     const result = briefs.get(from + i + 1);
     scene.motionHint = result?.motion || null;
     scene.visibleCast = result?.visibleCast ?? null;
+    scene.composition = result?.composition ?? null;
     return result?.brief || null;
   });
 }
@@ -3961,11 +3964,11 @@ function artResult(scene, image, photo, style, roles, camera, width = W, height 
     motionScene: null, motionBase: null, frameHeight: height, bakedDate: false };
 }
 
-async function illustratedImage(s, sceneNo, mode = $('isrc').value) {
+async function illustratedImage(s, sceneNo, mode = $('isrc').value, withoutReferences = false) {
   const style = cloudArtStyle(s), aspect = fm.ar;
   if (!style) throw new Error('Chọn phong cách tranh AI cho dự án rồi bấm Vẽ lại.');
   const roles = artRoles(s), people = artPeople(roles);
-  const references = mode === 'horde' ? [] : await artReferences(sceneNo, roles, style, 4);
+  const references = mode === 'horde' || withoutReferences ? [] : await artReferences(sceneNo, roles, style, 4);
   const parts = references.flatMap(ref => [{ text: ref.cue }, ref.photo]);
   const hasFacts = storyFacts(s.text).length > 0;
   const moment = artMoment(s);
@@ -3976,25 +3979,224 @@ async function illustratedImage(s, sceneNo, mode = $('isrc').value) {
     : '';
   const publicCast = people.length ? `Recognizable real people present: ${people.map(({ role, name }) => `${role} is ${name}`).join('; ')}. Preserve their recognizable facial structure and age while following the selected style.` : '';
   const graphics = hasFacts ? 'Leave an upper corner quiet for later graphics. Do not draw a calendar, date, timeline or count.' : '';
-  const prompt = `Draw one ${aspect} story frame in full color. Lock the visual style for the entire frame.
-${CLOUD_ART_STYLES[style]}
-Current event and limits (follow these and the narration over inconsistent visual suggestions): ${moment.cue}
-${visibleCast} ${publicCast}
-${framing}
-Keep essential details at least 9% from the edges. Show where people look, what they touch and the direction of the action. Use the correct place, era and time of day. No collage or multiple panels. ${graphics}
-Artwork only, without captions, dialogue lettering, signatures, borders or watermarks.
-${sceneCtx(s)}`;
-  const fallbackPrompt = `One ${aspect} frame. ${CLOUD_ART_STYLES[style]}
-${moment.cue}
-${visibleCast} ${publicCast}
-${handoff ? framing : ''} ${graphics}
-One shot, no collage or text. Follow this narration: ${String(s.text || '').slice(0, 420)}
-Visual brief (use only where consistent with narration): ${String(s.image || '').slice(0, 460)}
-Cast cues: ${String(chars || '').split(/[;\n]/).filter(entry => roles.some(role => entry.trimStart().startsWith(role + ' '))).join('; ').slice(0, 180)}`;
-  const image = mode === 'horde'
-    ? await renderHordeArt(fallbackPrompt, aspect, style, sceneNo)
-    : await renderStoryArt([...parts, { text: prompt }], aspect, fallbackPrompt);
+  const castCues = String(chars || '').split(/[;\n]/)
+    .filter(entry => roles.some(role => entry.trimStart().startsWith(role + ' '))).join('; ').slice(0, 400);
+  const prompt = [
+    `Draw one ${aspect} story frame in full color. ${CLOUD_ART_STYLES[style]}`,
+    moment.cue, visibleCast, publicCast, framing, graphics,
+    'Keep essential details at least 9% from the edges. Artwork only, without a collage, captions or watermarks.',
+    `Current Vietnamese narration: ${String(s.text || '').slice(0, 420)}`,
+    `Current visual brief (follow the narration if they disagree): ${String(s.image || '').slice(0, 460)}`,
+    castCues && `Character designs for this scene: ${castCues}`
+  ].filter(Boolean).join('\n');
+  let image;
+  try {
+    image = mode === 'horde'
+      ? await renderHordeArt(prompt, aspect, style, sceneNo)
+      : await renderStoryArt([...parts, { text: prompt }], aspect, prompt);
+  } catch (error) {
+    error.canRetryWithoutReferences = error.code === 'CF_IMAGE_POLICY' && references.length > 0;
+    throw error;
+  }
   return artResult(s, image, artPhoto(image), style, roles);
+}
+
+const hybridPlaces = {
+  home: 'A warm lived-in family living room, a tan sofa at the rear, terra-cotta floor, plants and a shaded lamp',
+  street: 'A recognizable neighborhood street, architecture on the sides and unobstructed pavement',
+  office: 'An understated office with workspaces and shelving beyond the clear foreground',
+  forest: 'A woodland path with layered foliage and filtered afternoon light',
+  plain: 'A quiet, softly lit neutral setting with a matte surface and soft natural shadows'
+};
+function hybridAcceptsProp(type) {
+  return !!type && (type === 'blocks' || Object.hasOwn(PROPS, propResolve(type)));
+}
+function hybridLayout(scene) {
+  const cast = {};
+  for (const role of ART_ROLES) {
+    const visual = String(chars || '').split(/[;\n]/).find(line => line.trim().startsWith(role + ' '));
+    cast[role] = { ...castLock[role], visual };
+  }
+  return { cast, layout: SceneSvg.plan(scene, cast, hybridAcceptsProp) };
+}
+function hybridProp(type, x, y, scale, stageWidth) {
+  if (type === 'blocks') {
+    const positions = [[-47,-2,'#d58243'],[-15,-2,'#51849b'],[17,-2,'#64876b'],[48,-2,'#cd6253'],[-28,-31,'#c9604d'],[4,-31,'#e8af53'],[36,-31,'#6287a1'],[-12,-60,'#689879'],[20,-60,'#cb6550']];
+    return `<g transform="translate(${x} ${y}) scale(${scale})" stroke="#2d2823" stroke-width="3" stroke-linejoin="round">${positions.map(([px, py, color]) =>
+      `<g transform="translate(${px} ${py})"><path d="M0 0h27v-24H0z" fill="${color}"/><path d="M0-24l8-7h27l-8 7z" fill="${color}"/><path d="M27 0l8-7v-24l-8 7z" fill="${color}"/><path d="M27 0l8-7v-24l-8 7z" fill="#302824" fill-opacity=".2" stroke="none"/></g>`).join('')}</g>`;
+  }
+  // Reuse the SVG prop library in its native coordinate system.
+  const k = fm.vw / stageWidth;
+  return `<g transform="scale(${1 / k})">${propSvg({ type, x: x * k, y: y * k, size: scale * k * 0.68 }, 4 * k)}</g>`;
+}
+
+async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackground = false } = {}) {
+  const { layout, cast } = hybridLayout(scene);
+  const kind = inferSetting(scene);
+  const light = layout.light || (bgNight(scene.text || '') ? 'night' : 'day');
+  const backdrop = layout.background || hybridPlaces[kind] || `A clearly recognizable ${kind} setting appropriate to the story, with fixed scenery behind the action`;
+  const objectBrief = !layout.actors.length && !layout.props.length && /^\[OBJECT\]/i.test(scene.image || '')
+    ? String(scene.image).split('\n')[0].replace(/^\s*(?:\[[A-Z]+\]\s*)+/, '').slice(0, 150) : '';
+  const autoKey = [fm.ar, layout.place || kind, light, objectBrief].join('|');
+  const matching = forceBackground ? [] : scenes.filter(candidate => candidate.hybridBackgroundSource &&
+    candidate.hybridBackgroundKey === autoKey && candidate.bgL?.width === W && candidate.bgL?.height === H);
+  const peer = matching.find(candidate => candidate.hybridBackgroundSource === 'ai') || matching[0];
+  let background = keepBackground ? scene.bgL : peer?.bgL;
+  let source = keepBackground ? scene.hybridBackgroundSource : peer?.hybridBackgroundSource;
+  let note = keepBackground ? scene.artNote : peer?.artNote || '';
+  if (!background) {
+    try {
+      const prompt = SceneSvg.backgroundPrompt(fm.ar, backdrop, light, objectBrief);
+      const image = await renderStoryArt([{ text: prompt }], fm.ar, prompt);
+      background = document.createElement('canvas');
+      background.width = W;
+      background.height = H;
+      const k = Math.max(W / image.width, H / image.height);
+      background.getContext('2d').drawImage(image, (W - image.width * k) / 2, (H - image.height * k) / 2, image.width * k, image.height * k);
+      source = 'ai';
+      log(`  🎨 Cảnh ${sceneNo}: đã tạo nền AI.`);
+    } catch (error) {
+      if (abortGen || forceBackground && scene.bgL) throw error;
+      background = await bdCanvas(scene, kind, []);
+      source = 'svg';
+      note = `Đang dùng nền SVG. Nền AI: ${error.message}`;
+      log(`  ℹ Cảnh ${sceneNo}: ${note}`);
+    }
+  }
+  if (abortGen) throw new Error('Đã dừng.');
+  applyPalette();
+  _tags.length = 0;
+  const svg = SceneSvg.foreground(layout, W, H, hybridProp, cast);
+  const foreground = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))));
+  const fgL = document.createElement('canvas');
+  fgL.width = W;
+  fgL.height = H;
+  fgL.getContext('2d').drawImage(foreground, 0, 0, W, H);
+  if (abortGen) throw new Error('Đã dừng.');
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(background, 0, 0, W, H);
+  ctx.drawImage(fgL, 0, 0);
+  return { cv, bgL: background, fgL, art: true, artStyle: null, artRoles: layout.actors.map(actor => actor.role),
+    ord: [], bgKind: kind, artNote: note, artRef: null, artCamera: keepBackground ? scene.artCamera : null,
+    pendingArt: null, anim: false, motionScene: null, motionBase: null, frameHeight: H, bakedDate: false,
+    hybridBackgroundKey: keepBackground && scene.hybridBackgroundKey ? scene.hybridBackgroundKey :
+      forceBackground ? autoKey + '|' + sceneNo : autoKey,
+    hybridBackgroundSource: source };
+}
+
+function addHybridEditors(card, scene, i) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'w sm';
+  button.textContent = 'Đổi nền AI';
+  button.disabled = !!scene.busy;
+  button.classList.add('hybrid-editor');
+  button.onclick = () => redraw(i, 'background');
+  card.insertBefore(button, card.querySelector('details'));
+  const editor = document.createElement('details');
+  editor.className = 'hybrid-fields';
+  const title = document.createElement('summary');
+  title.textContent = 'Chỉnh nhân vật và nền';
+  editor.appendChild(title);
+  const layout = hybridLayout(scene).layout;
+  const selectControl = (label, id, keys, labels, value, parent) => {
+    const wrap = document.createElement('label');
+    wrap.textContent = label;
+    const select = document.createElement('select');
+    select.id = id;
+    for (const [n, key] of keys.entries()) select.add(new Option(labels[n], key, false, key === value));
+    wrap.appendChild(select);
+    parent.appendChild(wrap);
+  };
+  const actors = document.createElement('div');
+  for (const actor of layout.actors) {
+    const group = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = castLock[actor.role]?.nm || actor.role;
+    group.appendChild(legend);
+    selectControl('Biểu cảm', `face-${i}-${actor.role}`, SceneSvg.faces,
+      ['Bình thường', 'Vui', 'Tức giận', 'Buồn', 'Ngạc nhiên', 'Lo lắng'], actor.face, group);
+    selectControl('Tư thế', `pose-${i}-${actor.role}`, SceneSvg.poses,
+      ['Đứng', 'Ngồi', 'Quỳ', 'Chống hông', 'Vươn tay', 'Bước đi'], actor.pose, group);
+    const pos = document.createElement('label');
+    pos.textContent = 'Vị trí ngang';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '17'; slider.max = '83'; slider.value = actor.x;
+    slider.id = `x-${i}-${actor.role}`;
+    pos.appendChild(slider);
+    group.appendChild(pos);
+    actors.appendChild(group);
+  }
+  editor.appendChild(actors);
+  const label = document.createElement('label');
+  label.textContent = 'Mô tả nền · áp dụng khi bấm Đổi nền AI';
+  const input = document.createElement('textarea');
+  input.id = 'hybrid-bg-' + i;
+  input.maxLength = 300;
+  input.value = layout.background;
+  label.appendChild(input);
+  editor.appendChild(label);
+  card.appendChild(editor);
+}
+
+async function redrawHybrid(i, forceBackground) {
+  const scene = scenes[i];
+  if (!scene || projectBusy()) return;
+  const image = forceBackground ? scene.image : $('ed' + i)?.value.trim() || scene.image;
+  const changes = { image, visibleCast: image === scene.image ? scene.visibleCast : null };
+  const layout = hybridLayout({ ...scene, ...changes }).layout;
+  changes.composition = { ...scene.composition, ...layout };
+  if (forceBackground) changes.composition.background = $('hybrid-bg-' + i)?.value.trim() || layout.background;
+  else changes.composition.actors = layout.actors.map(actor => ({
+    ...actor, face: $(`face-${i}-${actor.role}`)?.value || actor.face, pose: $(`pose-${i}-${actor.role}`)?.value || actor.pose,
+    x: Number($(`x-${i}-${actor.role}`)?.value || actor.x)
+  }));
+  if (image !== scene.image && !forceBackground) {
+    changes.composition.actors = [];
+    changes.composition.props = [];
+  }
+  abortGen = false;
+  cloudflareBlocked = null;
+  const refreshControls = image !== scene.image;
+  let updated = false;
+  scene.busy = true;
+  $('stp').hidden = false;
+  lockDrawingSettings(true);
+  updateCard(i);
+  try {
+    const result = await hybridImage({ ...scene, ...changes }, i + 1, { forceBackground, keepBackground: !forceBackground && !!scene.hybridBackgroundSource });
+    Object.assign(scene, changes, result, { ok: true, failed: false });
+    updated = true;
+    refreshArtworkProgress();
+    await saveStoryProject();
+    refreshStoryProjects();
+    log(`✅ Đã cập nhật cảnh ${i + 1}.`);
+  } catch (error) {
+    if (!abortGen) {
+      const label = forceBackground ? 'Chưa đổi được nền' : 'Chưa vẽ lại được';
+      scene.artNote = `${label}. ${error.message}`;
+      scene.failed = !scene.cv;
+      log(`  ⚠ Cảnh ${i + 1}: ${scene.artNote}`);
+      await saveStoryProject();
+    }
+  } finally {
+    scene.busy = false;
+    $('stp').hidden = true;
+    lockDrawingSettings(false);
+    const card = $('card' + i);
+    if (card && updated && refreshControls) {
+      card.querySelector('.hybrid-editor')?.remove();
+      // Refresh per-role controls if the edited brief changes the cast.
+      const editor = card.querySelector('.hybrid-fields');
+      if (editor) editor.remove();
+      if (card.querySelector('details')) addHybridEditors(card, scene, i);
+    }
+    updateCard(i);
+  }
 }
 
 async function makeMotionScene(s, plan) {
@@ -4030,16 +4232,17 @@ async function makeMotionScene(s, plan) {
   };
 }
 
-async function makeImage(s, sceneNo, mode = $('isrc').value) {
+async function makeImage(s, sceneNo, mode = $('isrc').value, withoutReferences = false) {
+  if (mode === 'hybrid') return await hybridImage(s, sceneNo);
   const plan = interactionOn(mode) ? StoryMotion.plan(s.motionHint, s.text, s.image, chars, s.motionChoice) : null;
   if (plan) return { ...await makeMotionScene(s, plan), artStyle: null, pendingArt: null, frameHeight: H, bakedDate: false };
-  const still = await makeStillImage(s, sceneNo, mode);
-  return { artCamera: null, art: false, artStyle: null, artRef: null, artRoles: [], pendingArt: null, artNote: '',
+  const still = await makeStillImage(s, sceneNo, mode, withoutReferences);
+  return { artCamera: null, art: false, artStyle: null, artRef: null, artRoles: [], pendingArt: null, artNote: '', canRetryWithoutReferences: false,
     ...still, motionScene: null, motionBase: null, frameHeight: H, bakedDate: false };
 }
 
-async function makeStillImage(s, sceneNo, mode) {
-  if (isIllustratedMode(mode)) return await illustratedImage(s, sceneNo, mode);
+async function makeStillImage(s, sceneNo, mode, withoutReferences) {
+  if (isIllustratedMode(mode)) return await illustratedImage(s, sceneNo, mode, withoutReferences);
   if (mode === 'ai3d') {
     try { return await aiColorImage(s, sceneNo); }
     catch (e) {
@@ -4647,7 +4850,7 @@ async function start(isRetry = false) {
   const needsScript = !isRetry || !scenes.length;
   saveSet();
   keys = $('keys').value.split(/\s+/).filter(k => k.length > 20);
-  if (provider === 'gemini' && (needsScript || !isIllustratedMode(imageMode)) && !keys.length) return keysOk();
+  if (provider === 'gemini' && (needsScript || (!isIllustratedMode(imageMode) && imageMode !== 'hybrid')) && !keys.length) return keysOk();
   const idea = $('idea').value.trim();
   if (!idea && (!isRetry || !scenes.length)) return alert('Nhập câu chuyện hoặc ý tưởng nhé.');
   beginStoryProject(idea, isRetry);
@@ -4685,7 +4888,7 @@ async function start(isRetry = false) {
       storyCtx = sc.story || '';
       settingCtx = sc.setting || '';
       identityCtx = sc.identity || '';
-      if (!isIllustratedMode(imageMode)) {
+      if (!isIllustratedMode(imageMode) && imageMode !== 'hybrid') {
         try { await learnCastPeople(); } catch (e) { if (abortGen) throw e; log('  ⚠ Chưa học được nhân vật nổi tiếng: ' + e.message); }
       }
       try {
@@ -4706,6 +4909,7 @@ async function start(isRetry = false) {
         mood: s.mood || '',
         motionHint: s.motionHint || null,
         visibleCast: s.visibleCast ?? null,
+        composition: s.composition ?? null,
         motionChoice: 'auto',
         ord: [],
         cv: null,
@@ -4750,7 +4954,9 @@ async function start(isRetry = false) {
               log(`  🎨 Đã vẽ xong tranh cảnh ${no}/${scenes.length}`);
             } catch (e) {
               if (abortGen) break;
-              log(`  ⚠ Cảnh ${no} (thử ${t + 1}/${attempts}) lỗi vẽ: ${e.message.slice(0, 110)}`);
+              s.artNote = e.message;
+              s.canRetryWithoutReferences = !!e.canRetryWithoutReferences;
+              log(`  ⚠ Cảnh ${no} (thử ${t + 1}/${attempts}) lỗi vẽ: ${e.message}`);
               if (e instanceof CloudflareUnavailable || e instanceof HordeUnavailable) {
                 imageUnavailable = e;
                 break;
@@ -4776,7 +4982,7 @@ async function start(isRetry = false) {
       }
     };
 
-    if (isIllustratedMode(imageMode)) await worker();
+    if (imageMode === 'hybrid' || isIllustratedMode(imageMode)) await worker();
     else await Promise.all([worker(), worker()]);
 
     if (imageUnavailable) {
@@ -4818,11 +5024,14 @@ function renderGallery() {
     d.className = 'card';
     d.id = 'card' + i;
     d.innerHTML = '<div class="thumb"><canvas></canvas><span class="ph">⏳ Chờ vẽ...</span></div><div class="cap"></div><p class="hint art-note" hidden></p>' +
-      `<button type="button" class="w sm" onclick="redraw(${i})">🔄 Vẽ lại</button>` +
+      `<button type="button" class="w sm" onclick="redraw(${i})">${$('isrc').value === 'hybrid' ? 'Vẽ lại nhân vật' : '🔄 Vẽ lại'}</button>` +
+      `<button type="button" class="w sm art-retry" data-scene="${i}" data-action="horde" onclick="redraw(${i}, 'horde')" hidden>Vẽ lại bằng AI Horde</button>` +
+      `<button type="button" class="w sm art-retry" data-scene="${i}" data-action="withoutReferences" onclick="redraw(${i}, 'withoutReferences')" hidden>Vẽ lại không dùng ảnh mẫu</button>` +
       `<button type="button" class="w sm camera-scene" data-scene="${i}" onclick="tuneIllustrationCamera(${i})" hidden>Căn camera</button>` +
       `<button type="button" class="w sm reference-scene" data-scene="${i}" onclick="openArtworkReference(${i})" hidden>Lấy mẫu nhân vật</button>` +
       `<details><summary>Sửa mô tả tranh</summary><textarea id="ed${i}" style="min-height:70px;font-size:13px"></textarea></details>`;
     g.appendChild(d);
+    if ($('isrc').value === 'hybrid') addHybridEditors(d, s, i);
     d.querySelector('.cap').textContent = `${i + 1}. ${s.text}`;
     $('ed' + i).value = s.image || '';
     if (globalThis.StoryMotion) {
@@ -4855,6 +5064,10 @@ function renderGallery() {
     updateCard(i);
   });
 }
+function showArtRetry(scene, action) {
+  if (!scene || scene.busy || !isIllustratedMode()) return false;
+  return action === 'horde' ? !scene.cv && scene.failed : $('isrc').value === 'illustrated' && scene.canRetryWithoutReferences;
+}
 function updateCard(i) {
   const s = scenes[i], d = $('card' + i);
   if (!s || !d) return;
@@ -4872,6 +5085,9 @@ function updateCard(i) {
     button.disabled = !!s.busy;
     if (s.motionScene && globalThis.StoryMotion) button.textContent = 'Xem động tác · ' + StoryMotion.labels[s.motionScene.action];
   }
+  d.querySelectorAll('.art-retry').forEach(button => { button.hidden = !showArtRetry(s, button.dataset.action); });
+  const backgroundButton = d.querySelector('.hybrid-editor');
+  if (backgroundButton) backgroundButton.disabled = !!s.busy;
   note.textContent = s.artNote || '';
   note.hidden = !note.textContent;
   if (s.busy) { ph.hidden = false; ph.textContent = '⏳ Đang vẽ lại...'; return; }
@@ -5009,7 +5225,7 @@ function refreshArtworkProgress() {
 }
 
 function canTuneIllustrationCamera(scene) {
-  return !!(scene?.cv && scene.art && !scene.motionScene && isIllustratedMode());
+  return !!(scene?.cv && scene.art && !scene.motionScene && (isIllustratedMode() || $('isrc').value === 'hybrid'));
 }
 function canPinArtwork(scene) {
   return $('isrc').value === 'illustrated' && canTuneIllustrationCamera(scene) && !artMoment(scene).noPeople;
@@ -5081,18 +5297,18 @@ function previewMotion(i) {
   button.textContent = 'Dừng xem động tác';
   motionPreview = { i, frame: requestAnimationFrame(draw) };
 }
-async function redraw(i) {
+async function redraw(i, action) {
+  if ($('isrc').value === 'hybrid' && (!action || action === 'background')) return redrawHybrid(i, action === 'background');
   const s = scenes[i];
-  if (!s || s.busy || switchingProject || $('go').disabled || $('mkBtn').disabled || playing) return;
-  const imageMode = $('isrc').value;
-  if (imageMode === 'horde' && scenes.some(scene => scene.busy)) return;
+  if (!s || projectBusy() || (action && !showArtRetry(s, action))) return;
+  const imageMode = action === 'horde' ? 'horde' : $('isrc').value;
   if (isIllustratedMode(imageMode) && !cloudArtStyle(s)) {
     $('cfStyle').focus();
     return alert('Chọn phong cách tranh AI cho dự án rồi bấm Vẽ lại.');
   }
   keys = $('keys').value.split(/\s+/).filter(k => k.length > 20);
   if (!isIllustratedMode(imageMode) && storyProvider() === 'gemini' && !keys.length) return keysOk();
-  if (!scenes.some(q => q.busy)) cloudflareBlocked = null;
+  cloudflareBlocked = null;
   abortGen = false;
   lockDrawingSettings(true);
   if (imageMode === 'horde') $('stp').hidden = false;
@@ -5104,7 +5320,7 @@ async function redraw(i) {
   const attempts = isIllustratedMode(imageMode) ? 1 : 2;
   for (let t = 0; t < attempts; t++) {
     try {
-      const result = await makeImage(request, i + 1, imageMode);
+      const result = await makeImage(request, i + 1, imageMode, action === 'withoutReferences');
       Object.assign(s, changes, result, { ok: true });
       log(`🔄 Đã vẽ lại tranh cảnh ${i + 1}`);
       break;
@@ -5112,10 +5328,11 @@ async function redraw(i) {
       if (abortGen) break;
       log(`  ⚠ Cảnh ${i + 1}: ${(e.message || '').slice(0, 180)}`);
       if (imageMode === 'illustrated' && ['CF_DAILY_LIMIT', 'CF_RATE_LIMIT'].includes(e.code)) {
-        log('  ↪ Bạn có thể chọn Tranh AI Horde để vẽ lại cảnh này.');
+        log('  ↪ Với cảnh còn thiếu tranh, bạn có thể bấm Vẽ lại bằng AI Horde.');
       }
       if (!(e instanceof CloudflareUnavailable) && t + 1 < attempts) { await sleep(1500); continue; }
-      s.artNote = s.cv ? 'Vẽ lại chưa thành công. Tranh trước vẫn đang được dùng.' : 'Vẽ chưa thành công. Có thể bấm Vẽ lại.';
+      s.artNote = s.cv ? `${e.message} Vẽ lại chưa thành công. Tranh trước vẫn đang được dùng.` : e.message || 'Vẽ chưa thành công.';
+      if (imageMode === 'illustrated') s.canRetryWithoutReferences = !!e.canRetryWithoutReferences;
       break;
     }
   }
@@ -5124,10 +5341,8 @@ async function redraw(i) {
   await saveStoryProject();
   refreshStoryProjects();
   s.busy = false;
-  if (!scenes.some(q => q.busy)) {
-    lockDrawingSettings(false);
-    if (imageMode === 'horde') $('stp').hidden = true;
-  }
+  lockDrawingSettings(false);
+  if (imageMode === 'horde') $('stp').hidden = true;
   updateCard(i);
 }
 function remakeVoices() {
@@ -5501,7 +5716,8 @@ const projectRange = prefix => IDBKeyRange.bound(prefix, prefix + '\uffff');
 const PROJECT_CONTROLS = ['aiProvider', 'fmt', 'nimg', 'isrc', 'cfStyle', 'cmode', 'bgOn', 'motionVid', 'mvCam',
   'mvTrans', 'trans', 'interaction2d', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'vsrc', 'voice', 'rewriteOn', 'keepNarration'];
 const PROJECT_SCENE = ['text', 'image', 'prev', 'mood', 'ord', 'bgKind', 'art', 'artRoles', 'artStyle', 'artCamera', 'artNote', 'dur',
-  'motionHint', 'motionChoice', 'motionScene', 'frameHeight', 'bakedDate', 'visibleCast'];
+  'motionHint', 'motionChoice', 'motionScene', 'frameHeight', 'bakedDate', 'visibleCast', 'canRetryWithoutReferences',
+  'composition', 'hybridBackgroundKey', 'hybridBackgroundSource'];
 const PROJECT_ASSETS = ['cv', 'bgL', 'fgL', 'motionBase', 'artRef', 'buf', 'pendingArt'];
 const projectFields = (obj, fields) => Object.fromEntries(fields.map(key => [key, obj[key] ?? null]));
 const PROJECT_CANVASES = PROJECT_ASSETS.slice(0, 4);
@@ -5745,7 +5961,7 @@ async function openStoryProject(id) {
       throw new Error('Dự án vừa thay đổi ở tab khác. Bấm Tiếp tục một lần nữa.');
     }
     for (const [key, value] of Object.entries(data.settings)) {
-      if (!PROJECT_CONTROLS.includes(key)) continue;
+      if (!PROJECT_CONTROLS.includes(key) || ['aiProvider', 'isrc', 'cfStyle', 'cmode', 'bgOn'].includes(key)) continue;
       const el = $(key);
       if (el.type === 'checkbox') el.checked = !!value;
       else el.value = value;

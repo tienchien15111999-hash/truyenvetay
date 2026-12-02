@@ -1,18 +1,16 @@
 # TÓM TẮT DỰ ÁN + LỊCH SỬ CẬP NHẬT (dành cho AI khác đọc nhanh)
 
-## Gemini soạn cảnh, Cloudflare vẽ
+## Cách vẽ hiện tại
 
-- Chọn **Tranh AI Cloudflare**, nhập API key Gemini để chia cảnh và soạn mô tả tranh. Cloudflare tạo ảnh theo kiểu **Hoạt hình 3D**, **Anime điện ảnh** hoặc **Ảnh thực**. Tranh hiện ngay và có thể dùng làm video. Bấm **Vẽ lại** trên cảnh bạn muốn thay.
-- Với lời kể đã hoàn chỉnh, bật **Giữ nguyên văn lời kể đã nhập**. Gemini chọn điểm ngắt cảnh. Web lấy từng đoạn trực tiếp từ lời kể gốc.
-- Khi mở dự án cũ, ảnh chờ còn lưu được dùng cho cảnh đang trống. Nếu Cloudflare hết hạn mức, kịch bản và tranh đã tạo được lưu. Mở lại dự án rồi bấm **Chạy bù các tranh lỗi** để vẽ những cảnh còn thiếu.
-- Trên một tranh ưng ý, bấm **Lấy mẫu nhân vật**, chọn đúng người, khoanh vùng mặt, tóc và vai, rồi bấm **Lưu mẫu**. Mẫu lưu theo dự án và kiểu vẽ.
-- Khi vẽ mới hoặc vẽ lại bằng Cloudflare, mẫu đã chọn được ưu tiên. Nếu chưa có mẫu, công cụ tra chân dung Wikipedia theo tên người nổi tiếng. Chỉ khi thiếu ảnh chân dung phù hợp, công cụ mới dùng tranh cũ cùng kiểu vẽ cho nhân vật đó.
+- Web dùng một luồng duy nhất. Gemini chia câu chuyện theo thứ tự, khóa vai nhân vật và trả bố cục từng cảnh. Cloudflare vẽ bối cảnh. Nhân vật, bóng và đạo cụ tương tác được vẽ bằng SVG rồi ghép lên nền.
+- Nếu các cảnh có cùng địa điểm, thời điểm và tỉ lệ khung, web dùng lại nền. Khi API nền báo lỗi, web hiện nguyên nhân và dùng nền SVG để cảnh vẫn có thể đưa vào video.
+- Mở **Chỉnh nhân vật và nền** dưới tranh để đổi biểu cảm, tư thế, vị trí ngang hoặc mô tả nền. **Vẽ lại nhân vật** dùng lại nền đang có. **Đổi nền AI** thay nền của cảnh đó. Khi tạo nền mới gặp lỗi, ảnh đang có được giữ lại.
+- Dự án cũ vẫn mở được với tranh đã lưu. Các cảnh mới và các cảnh vẽ lại đi qua luồng SVG ghép nền. Nền và lớp SVG được lưu riêng cho các cảnh mới.
+- Dùng khóa Gemini để soạn kịch bản và thông tin kết nối Cloudflare để tạo nền. Tùy chọn **Thử tạo nền Cloudflare** gửi một yêu cầu tạo ảnh thử. Cập nhật cả **index.html** và **scene-svg.js** khi triển khai bản này.
 
-## Vẽ tiếp bằng AI Horde
+## Các bản trước
 
-- Khi Cloudflare hết hạn mức, web dừng lượt vẽ và lưu số cảnh đã xong. Chọn **Cách vẽ tranh → Tranh AI Horde** rồi bấm **Chạy bù các tranh lỗi** để vẽ các cảnh còn thiếu trong dự án.
-- AI Horde dùng mô tả cảnh và phong cách đã chọn. Ảnh có thể khác đôi chút giữa hai dịch vụ. Dịch vụ xử lý từng cảnh theo hàng đợi và web có nút **Dừng** để hủy cảnh đang chờ.
-- API key AI Horde là tùy chọn trong **Cài đặt**. Chế độ khách có ưu tiên thấp và AI Horde chia sẻ ảnh tạo ở chế độ khách với LAION. Key được lưu riêng trên trình duyệt. Để dùng tính năng sau khi cập nhật, đưa cả **`index.html`** và **`api/horde-image.js`** lên Vercel.
+Các mục nhắc tới cách vẽ nguyên khung hoặc chế độ chọn phong cách dưới đây ghi lại lịch sử dự án. Giao diện hiện tại dùng luồng ở trên.
 
 ## Khung tranh, phụ đề và mốc trong lời kể
 
