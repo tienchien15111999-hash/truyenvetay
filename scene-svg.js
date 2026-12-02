@@ -26,9 +26,11 @@
     const i = [...name].reduce((n, char) => (n * 31 + char.codePointAt(0)) >>> 0, 0);
     const trump = /donald trump|^trump$/i.test(name);
     const sample = info.profile || {};
+    const baby=/sơ sinh|newborn|infant|baby/iu.test(name+' '+visual);
+    const mother=/^(?:mẹ|bà mẹ|mother|mom)(?: |$)/iu.test(name)||/= *(?:mẹ|mother|mom)[: (]/iu.test(visual);
     const hair = (hairOptions.includes(sample.hair) && sample.hair) || (trump ? 'swept' :
-      /bald|hói/i.test(visual) ? 'bald' : /long hair|tóc dài/i.test(visual) ? 'long' :
-      /curly|tóc xoăn/i.test(visual) ? 'curly' : hairOptions[i % 4]);
+      baby || /bald|hói/i.test(visual) ? 'bald' : /long hair|tóc dài/i.test(visual) ? 'long' :
+      /curly|tóc xoăn/i.test(visual) ? 'curly' : mother?'long':hairOptions[i % 4]);
     const hairColor = Object.hasOwn(hairColors, sample.hairColor) ? sample.hairColor :
       trump || /blond|tóc vàng/i.test(visual) ? 'blonde' : /gray hair|grey hair|white hair|tóc bạc/i.test(visual) ? 'gray' : 'dark';
     const head = headOptions.includes(sample.head) ? sample.head : trump ? 'square' : headOptions[i % headOptions.length];
@@ -36,7 +38,7 @@
       /\b(child|kid|boy|girl)\b|trẻ em/iu.test(visual);
     const suit = trump || /\bsuit\b|vest/i.test(visual);
     const cloth = suit ? 'suit' : Object.keys(outfits).slice(1).find(color => new RegExp('\\b' + color + '\\s+(?:shirt|hoodie|dress|jacket|coat|sweater|blouse)', 'i').test(visual));
-    return { hair, hairColor, head, child, suit, cloth,
+    return { hair, hairColor, head, child,baby, suit, cloth,
       glasses: typeof sample.glasses === 'boolean' ? sample.glasses : /đeo kính|glasses/i.test(visual),
       beard: typeof sample.beard === 'boolean' ? sample.beard : /\bbeard\b|có râu/iu.test(visual),
       warm: trump || /tan skin|warm skin|da ngăm/i.test(visual) };
@@ -160,7 +162,7 @@
       const defaultSize = size * (chosen.length > 3 ? 0.67 : chosen.length === 3 ? 0.84 : 1) * childScale;
       return {
         role, x: bounded(actor.x, x, ...edges), floor: bounded(actor.floor, chosen.length === 1 ? 84 : 81 + 5 * (index % 2), 70, 91),
-        scale: bounded(actor.scale, defaultSize, 0.48, Math.min(chosen.length > 3 ? 0.88 : 1.28, childScale < 1 ? 0.82 : 1.28)),
+        scale: profile(cast[role],role).baby?.29:bounded(actor.scale, defaultSize, 0.48, Math.min(chosen.length > 3 ? 0.88 : 1.28, childScale < 1 ? 0.82 : 1.28)),
         facing: ['left', 'right'].includes(actor.facing) ? actor.facing : x > 50 ? 'left' : 'right',
         face: faces.includes(actor.face) ? actor.face : chooseFace(personCue),
         pose: poses.includes(actor.pose) ? actor.pose : inferredPose
@@ -246,22 +248,28 @@
   }
 
   function foreground(layout, width, height, drawProp, cast, phase = 0.65) {
+    layout.stageH=height/Math.min(width/(height>width?390:640),height/600);
     layout = layout.direction && globalThis.StoryDirector ? StoryDirector.sample(layout, layout.direction, phase) : staged(layout, phase);
     const unit = Math.min(width / (height > width ? 390 : 640), height / 600);
     const stageWidth = width / unit;
-    const y = a => a.floor * height / (100 * unit);
+    const y = a => (a.floor-(a.lift||0)) * height / (100 * unit);
     const x = a => a.x * stageWidth / 100;
     const handPoint = (a, prop, scale) => {
       const dir = a.facing === 'left' ? -1 : 1;
       const conceal = prop?.conceal || 0;
       if (conceal) return [x(a) + dir*scale*(47-89*conceal), y(a) - scale*(128-20*conceal)];
       if (a.aim) return [x(a.aim)+a.aim.offset, y(a.aim)-a.aim.height];
+      if(a.rig?.near){
+        const [u,v]=a.rig.near, angle=(a.rig.angle||0)*Math.PI/180;
+        return [x(a)+dir*scale*(u*Math.cos(angle)-(v+98)*Math.sin(angle)),y(a)+scale*(u*Math.sin(angle)+(v+98)*Math.cos(angle)-98)];
+      }
       return [x(a)+dir*45*scale, y(a)-(['sit','kneel'].includes(a.pose) ? 79 : 128)*scale];
     };
     const propAt = (prop, a, scale = 1) => {
       let [px,py] = a ? handPoint(a,prop,scale) : [x(prop),y(prop)-(prop.elevation||0)*height/(100*unit)];
       const size = a && ['gift','gift-ribbon','box'].includes(prop.type) ? Math.min(prop.scale,1.1*scale) : prop.scale;
       if (a && prop.type === 'gift-ribbon') py -= 22*scale;
+      if(a && prop.effect?.grab){px-=prop.effect.grab[0]*size;py-=prop.effect.grab[1]*size;}
       return drawProp(prop.type,px,py,size,stageWidth,prop.effect);
     };
     const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor + (p.order || 0) * 0.01,
@@ -273,24 +281,39 @@
       const scale = actor.scale * (layout.actors.length > 3 && height > width ? 0.76 : 1);
       const held = layout.props.filter(p => p.hand === actor.role);
       const seated = actor.pose === 'sit' || actor.pose === 'kneel';
+      const clock=phase*(layout.seconds||3)+roles.indexOf(actor.role)*.57;
+      const clip=layout.reference;
+      const rig=clip?.role===actor.role && clip.frames?.length
+        ? clip.frames[Math.round(phase*(clip.frames.length-1))] : actor.rig||{};
+      const angle=actor.aim||held.length&&!actor.rig?.near?0:actor.rig?.angle||0;
+      const bob=Math.abs(actor.stride||0)*4;
       const body = seated ? -54 : -98;
       const bending = actor.pose === 'bend' ? Math.max(0.15, actor.bend ?? 0.8) : 0;
-      const top = seated ? -111 : -181 + bending * 61;
-      const shoulder = bending * 68;
+      const top = (seated ? -111 : -181 + bending * 61)+Math.sin(clock*3)*1.6-bob+(rig.crouch||0);
+      const shoulder = bending*68+(actor.acting||0)+Math.sin(clock*2)*1.4+(rig.lean||0);
       const stride = actor.stride || 0;
-      const legs = actor.pose === 'kneel' ? 'M0 -54 Q35 -59 47 -31 Q37 -10 16 -2 H-14 M0 -54 Q-25 -40 -24 -14 L-6 -4'
-        : seated ? 'M0 -54 Q28 -60 48 -45 L48 -4 H63 M0 -54 L-30 -29 L-20 -5 H-5'
-        : actor.pose === 'walk' ? `M0 -98 L${-27-11*stride} -51 L${-41-17*stride} -5 h20 M0 -98 L${28+11*stride} -53 L${41+17*stride} -5 h18`
-        : 'M0 -98 L-25 -47 L-32 -4 H-51 M0 -98 L24 -47 L38 -4 H57';
+      // Two equal bones meet at the intersection of circles around the joints.
+      // Allow extension on distant contacts so a locked grip stays connected.
+      const chain=(sx,sy,[tx,ty],length,bend)=>{
+        const dx=tx-sx, dy=ty-sy, distance=Math.hypot(dx,dy)||1;
+        const arc=bend*Math.sqrt(Math.max(0,length*length-distance*distance/4));
+        return `M${sx} ${sy} L${(sx+tx)/2+dy*arc/distance} ${(sy+ty)/2-dx*arc/distance} L${tx} ${ty}`;
+      };
+      const foot=(side)=>{
+        const track=side>0?rig.foot:rig.back;
+        const end=track&&!actor.mount?track:seated?[side>0?42:-18,-4]:
+          actor.pose==='walk'?[side*stride*40,-4-Math.max(0,side*stride)*9]:[side*25,-4];
+        return chain(side*6,body,end,seated?42:49,1)+'h15';
+      };
+      const legs=foot(1)+foot(-1);
       const location = (actor.aim || held.length) ? handPoint(actor,held[0],scale) : null;
-      const nearHand = location ? [(location[0]-x(actor))/(dir*scale),(location[1]-y(actor))/scale]
-        : actor.pose === 'hips' ? [22,body-7] : [42,body-13];
-      const farHand = actor.pose === 'hips' ? [-20,body-8] : [shoulder-33,body-12];
-      const arm = (side, hand) => {
-        const sx = shoulder+side*19, sy = top+9;
-        const elbowX = sx+(hand[0]-sx)*0.51+side*13;
-        const elbowY = sy+(hand[1]-sy)*0.58+9;
-        return `<path d="M${sx} ${sy} Q${elbowX} ${elbowY} ${hand[0]} ${hand[1]}" stroke="#211b1b" stroke-width="12"/><path d="M${sx} ${sy} Q${elbowX} ${elbowY} ${hand[0]} ${hand[1]}" stroke="${color}" stroke-width="6.5"/>`;
+      const nearHand = location ? angle && actor.rig?.near ? actor.rig.near :
+        [(location[0]-x(actor))/(dir*scale),(location[1]-y(actor))/scale]
+        : rig.near || (actor.pose==='hips'?[22,body-7]:[shoulder+31-stride*28,top+86]);
+      const farHand = actor.supporting ? [-32,body-10-35*actor.supporting] : rig.far || (actor.pose==='hips'?[-20,body-8]:[shoulder-31+stride*28,top+86]);
+      const arm=(side,hand)=>{
+        const path=chain(shoulder+side*19,top+9,hand,41,side);
+        return `<path d="${path}" stroke="#211b1b" stroke-width="12"/><path d="${path}" stroke="${color}" stroke-width="6.5"/>`;
       };
       const palm = (hand, radius=5.8) => `<circle cx="${hand[0]}" cy="${hand[1]}" r="${radius}" fill="#f3d3aa" stroke-width="2.4"/>`;
       const mouth = { neutral: 'M-6 20 H14', happy: 'M-10 15 Q5 40 23 15', angry: 'M-13 29 Q5 7 23 26',
@@ -319,13 +342,13 @@
           <path d="M-20 6l9 11m31-11-9 11" stroke="#62738a" stroke-width="2"/><circle cy="${hem - 10}" r="1.7" fill="#c2cad0" stroke="none"/>`
         : `<path d="M-20 1Q-24 2-24 12L-19 ${hem}Q0 ${hem + 4} 19 ${hem}L24 12Q24 2 20 1Z" fill="${color}"/>
           <path d="M-9 1Q0 12 9 1" stroke="#fff6e6" stroke-width="2.5"/><path d="M-15 ${hem - 7}Q0 ${hem - 4} 15 ${hem - 7}" stroke="#211b1b" stroke-opacity=".35" stroke-width="2"/>`;
-      const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity=".21"/>
-        <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale})" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity="${actor.carrier?0:.21}"/>
+        <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale}) rotate(${angle} 0 -98)" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
           <path d="${legs} M0 ${body} L${shoulder} ${top}"/>
           ${arm(-1,farHand)}${palm(farHand)}
-          <g transform="translate(${shoulder} ${top - 40 - Math.abs(actor.laugh || 0) * 9}) rotate(${bending * 21 + (actor.laugh || 0) * 8})">
+          <g transform="translate(${shoulder} ${top - 40 - Math.abs(actor.laugh || 0) * 9}) rotate(${Math.sin(clock)*1.8+(actor.aim?Math.max(-21,Math.min(18,(nearHand[1]+160)*.26)):0)+bending * 21 + (actor.laugh || 0) * 8})">
             <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
-            <circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/>
+            <g transform="translate(4 0) scale(1 ${phase<.96&&clock%3.2>2.98?.16:1})"><circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/></g>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
           </g><g transform="translate(${shoulder} ${top}) rotate(${tilt})" stroke-width="3.5">${torso}</g>
           ${arm(1,nearHand)}${!actor.aim && !held.length ? palm(nearHand) : ''}
