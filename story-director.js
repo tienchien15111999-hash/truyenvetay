@@ -8,7 +8,42 @@
   const text = (value, max) => typeof value === 'string' ? value.trim().replace(/\s+/gu, ' ').slice(0,max) : '';
   const mix = (a,b,t) => a + (b-a)*t;
 
-  function compile(raw, scenes, acceptsProp) {
+  const girl = /cô bé|bé gái|em gái|little girl|younger sister/iu;
+  const boy = /cậu bé|bé trai|little boy/iu;
+  const actionAfterGirl = /(?:cô bé|bé gái|em gái)(?:\s+(?:vừa|bỗng|liền|đang))?\s+(?:bật cười|cười|bước|đi vào|đẩy cửa|nhìn|vẫy|mở|reo|chạy|ngồi|đứng)/iu;
+  const laughingGirl = /(?:cô bé|bé gái|em gái)(?:\s+(?:vừa|bỗng|liền))?\s+(?:bật cười|cười)/iu;
+  const propTerms = {
+    key: /chìa khóa|\bkey\b/iu, marble: /viên bi|\bmarble\b/iu,
+    bench: /ghế|\bbench\b/iu, counter: /quầy|ngăn kéo|\bcounter\b/iu,
+    cabinet: /tủ|\bcabinet\b/iu, blocks: /khối gỗ|xếp hình|\bblocks\b/iu,
+    gift: /quà|chiếc nơ|\bgift\b/iu, bread: /bánh mì|ổ bánh|\bbread\b/iu,
+    bag: /cái túi|chiếc túi|\bbag\b/iu
+  };
+
+  function roleEntries(characters) {
+    return String(characters || '').split(/[;\n]/u).map(entry => {
+      const role = /^\s*(MAIN|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\s*=/u.exec(entry)?.[1];
+      return { role, entry: entry.trim() };
+    }).filter(entry => entry.role);
+  }
+
+  function girlRole(characters) {
+    return roleEntries(characters).find(({ entry }) => {
+      const identity = entry.split('=')[1].split(/[:(]/u)[0];
+      return girl.test(identity) || !boy.test(identity) && /little girl|young girl|younger sister|girl with|child girl/iu.test(entry);
+    })?.role || '';
+  }
+
+  function completeCast(characters, scenes) {
+    if (girlRole(characters) || !scenes.some(scene => actionAfterGirl.test(scene.text || ''))) return characters || '';
+    const used = new Set(roleEntries(characters).map(r => r.role));
+    const role = roles.slice(0, 8).find(role => !used.has(role));
+    if (!role) return characters;
+    const entry = role + ' = Cô bé: little girl with long dark hair and a yellow sweater';
+    return [characters, entry].filter(Boolean).join('; ');
+  }
+
+  function compile(raw, scenes, acceptsProp, characters = '') {
     if (![raw?.places, raw?.objects, raw?.shots].every(Array.isArray) || raw.shots.length !== scenes.length) return null;
     const places = new Map();
     for (const place of raw.places.slice(0, 40)) {
@@ -43,9 +78,19 @@
       const shot = shots.get(index + 1);
       const place = places.get(shot?.place);
       if (!place || !Array.isArray(shot.steps)) return null;
-      const cast = Array.isArray(shot.cast) ? [...new Set(shot.cast.filter(role => roles.includes(role)))].slice(0, 8)
-        : Array.isArray(scene.visibleCast) ? scene.visibleCast.filter(role => roles.includes(role)) : [];
-      const entrants = new Set(shot.steps.filter(s => s?.do === 'enter').map(s => s.actor));
+      const narration = scene.text || '';
+      const youngGirl = actionAfterGirl.test(narration) ? girlRole(characters) : '';
+      const reaction = youngGirl && laughingGirl.test(narration);
+      const fullCast = Array.isArray(shot.cast) ? shot.cast : scene.visibleCast || [];
+      const cast = reaction ? [youngGirl] : [...new Set([...fullCast.filter(role => roles.includes(role)), ...(youngGirl ? [youngGirl] : [])])].slice(0, 8);
+      let actionsInShot = shot.steps;
+      if (reaction) actionsInShot = [{ do: 'face', actor: youngGirl, face: 'happy', laugh: true, cue: 'bật cười' }];
+      else if (youngGirl && /bước vào|đi vào|đẩy cửa/iu.test(narration)) {
+        const hasEnter = actionsInShot.some(step => step?.do === 'enter');
+        actionsInShot = hasEnter ? actionsInShot.map(step => step?.do === 'enter' ? { ...step, actor: youngGirl } : step)
+          : [...actionsInShot, { do: 'enter', actor: youngGirl, x: 76, facing: 'left', cue: 'bước vào' }];
+      }
+      const entrants = new Set(actionsInShot.filter(s => s?.do === 'enter').map(s => s.actor));
       const actorStarts = Object.fromEntries(cast.filter(role => locations.get(role)?.place === place.id).map(role => {
         const { x, floor, facing, hidden } = locations.get(role);
         return [role, { x, floor, facing, hidden: entrants.has(role) && hidden === true }];
@@ -62,7 +107,7 @@
       }
       const opening = [...current.values()].filter(item => item.place === place.id);
       const steps = [];
-      for (const step of shot.steps.slice(0, 8)) {
+      for (const step of actionsInShot.slice(0, 8)) {
         if (!actions.includes(step?.do)) continue;
         const actor = cast.includes(step.actor) ? step.actor : '';
         const target = cast.includes(step.target) && step.target !== actor ? step.target : '';
@@ -114,10 +159,9 @@
             facing: facing || previous?.facing, hidden: step.do === 'leave' });
         }
         steps.push({ do: step.do, actor, target, object: next?.id || '', container: container?.id || '',
-          next, x, floor, facing, face, cue: text(step.cue, 100) });
+          next, x, floor, facing, face, laugh: step.laugh === true, cue: text(step.cue, 100) });
       }
       let boundary = 0;
-      const narration = scene.text || '';
       for (const [i, step] of steps.entries()) {
         const hint = i ? narration.indexOf(step.cue) : 0;
         const baseline = i / steps.length;
@@ -126,7 +170,20 @@
         boundary = step.start + 0.065;
       }
       motionCount += steps.length;
-      shotPlans.push({ ...place, cast, opening, steps, actorStarts });
+      const active = [...new Set(steps.flatMap(step => [step.object, step.container]).filter(Boolean))];
+      const matches = opening.filter(item => propTerms[item.type]?.test(narration) ||
+        cast.includes(item.holder) || steps.some(step => step.do === 'open' && step.object === item.container)).map(item => item.id);
+      // World state and what the camera sees are separate. Include every interacted prop, then at most two supporting props.
+      const support = [...new Set([...(Array.isArray(shot.show) ? shot.show : []), ...matches])]
+        .filter(id => opening.some(item => item.id === id) && !active.includes(id)).slice(0, 2);
+      const show = reaction ? [] : [...active, ...support];
+      const focus = reaction ? youngGirl : cast.includes(shot.focus) || show.includes(shot.focus) ? shot.focus :
+        active[0] || cast[0] || show[0] || '';
+      const brief = scene.image || '';
+      const scale = reaction ? 'close' : ['wide','medium','close','detail'].includes(shot.scale) ? shot.scale :
+        /\[XCLOSE\]/i.test(brief) ? 'detail' : /\[CLOSE\]/i.test(brief) ? 'close' :
+          /\[WIDE\]/i.test(brief) ? 'wide' : 'medium';
+      shotPlans.push({ ...place, cast, opening, steps, actorStarts, show, focus, scale });
     }
     for (const plan of shotPlans) {
       plan.reserved = [...new Set(shotPlans.filter(shot => shot.id === plan.id)
@@ -152,6 +209,7 @@
         delete actor.aim;
         if (step.facing) actor.facing = step.facing;
         if (step.face) actor.face = step.face;
+        if (step.laugh) actor.laugh = Math.sin(progress * Math.PI * 4) * (1-progress);
         if (['walk','run','enter','leave'].includes(step.do)) {
           const edge = step.facing === 'left' ? 8 : 92;
           if (step.do === 'enter') { actor.x = mix(100-edge, step.x ?? actor.x, progress); actor.hidden = false; }
@@ -196,8 +254,9 @@
       items.set(after.id, after);
     }
     const props = [];
+    const visibleIds = Array.isArray(plan.show) ? new Set(plan.show) : null;
     for (const item of items.values()) {
-      if (!item.visible) continue;
+      if (!item.visible || visibleIds && !visibleIds.has(item.id)) continue;
       const holder = actors.find(a=>a.role===item.holder && !a.hidden);
       if (item.holder && !holder) continue;
       const parent = items.get(item.container);
@@ -206,12 +265,12 @@
       const elevation = parent ? Math.max(item.elevation, parent.elevation + (parent.type === 'cabinet' ? 14 : 8)) : item.elevation;
       const type = item.concealed ? item.type === 'gift' && holder ? 'gift-ribbon' : '' : item.type;
       if (!type) continue;
-      props.push({ type, x, floor, hand: holder?.role || '', behind: item.concealed, elevation,
+      props.push({ id: item.id, type, x, floor, hand: holder?.role || '', behind: item.concealed, elevation,
         scale: item.scale, effect: { phase: item.door ?? (item.open ? 1 : 0), rotation: item.rotation || 0 },
         order: parent ? 1 : 0 });
     }
     return { ...layout, actors: actors.filter(a=>!a.hidden), props };
   }
 
-  globalThis.StoryDirector = { compile, sample };
+  globalThis.StoryDirector = { compile, sample, completeCast };
 })();

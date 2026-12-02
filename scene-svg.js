@@ -308,7 +308,7 @@
         <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale})" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
           <path d="${legs} M0 ${body} L${shoulder} ${top} ${shoulder && !aim ? '' : arm}"/>
           ${shoulder && !aim ? `<path d="M${shoulder} ${top} q30 15 33 52 M${shoulder} ${top} Q25 -83 10 -76"/>` : ''}
-          <g transform="translate(${shoulder} ${top - 40}) rotate(${bending * 21})">
+          <g transform="translate(${shoulder} ${top - 40 - Math.abs(actor.laugh || 0) * 9}) rotate(${bending * 21 + (actor.laugh || 0) * 8})">
             <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
             <circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
@@ -325,7 +325,7 @@
       description, light && `Time and lighting: ${light}.`,
       'Hand-painted 2D picture-book environment with refined dark warm-brown outlines, softly textured surfaces, balanced terracotta, muted teal and warm neutral colors. Use natural color accents appropriate to the setting.',
       'Show environmental depth with coherent eye-level perspective. Keep the lower 40 percent an open ground plane for separately drawn characters. Put furniture and other fixed scenery to the sides and rear. Keep upper left relatively quiet.',
-      excluded.length && `Leave these separately illustrated items out of the background: ${excluded.join(', ')}.`,
+      excluded.length && `Keep the foreground clear. Omit these objects anywhere in the background because they will be illustrated separately: ${excluded.join(', ')}.`,
       objectBrief && `This scene centers on a visible physical detail of the setting: ${objectBrief}`
     ].filter(Boolean).join(' ');
   }

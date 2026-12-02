@@ -2,6 +2,7 @@
 
 ## Cách vẽ hiện tại
 
+- Kế hoạch mỗi cảnh có danh sách đạo cụ cần thấy và điểm nhìn riêng. Đồ được lưu trạng thái xuyên truyện, nhưng chỉ đồ liên quan mới xuất hiện. Cùng địa điểm có thể dùng cảnh rộng, trung, cận hoặc cận chi tiết từ cùng nền. Cảnh phản ứng ưu tiên đúng nhân vật được nêu trong lời kể.
 - Khi tạo dự án mới, Gemini lập kế hoạch cho cả truyện trước khi vẽ. Mỗi địa điểm có một ID và nền dùng chung. Mỗi đạo cụ có ID, vị trí, người đang cầm, vật chứa, trạng thái mở/đóng và hiện/ẩn.
 - Một cảnh có thể gồm nhiều bước theo lời kể: đi, chạy, quay, cúi, nhặt, đặt, trao, lăn, kéo, đẩy, mở, đóng, giấu, hiện hoặc cho vào túi. Web lưu trạng thái cuối để kế thừa sang cảnh sau. Bấm **Xem chuyển động** hoặc phát video để kiểm tra.
 - Nếu Gemini không trả một kế hoạch hợp lệ, nhật ký báo dùng lại bố cục từng cảnh. Dự án cũ vẫn mở được. Để áp dụng đạo diễn cho toàn truyện đã có, tạo dự án mới từ cùng lời kể.
