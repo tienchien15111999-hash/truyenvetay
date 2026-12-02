@@ -251,10 +251,19 @@
     const stageWidth = width / unit;
     const y = a => a.floor * height / (100 * unit);
     const x = a => a.x * stageWidth / 100;
-    const propAt = (prop, a, scale = 1) => drawProp(prop.type,
-      prop.behind && a ? x(a) - (a.facing === 'left' ? -1 : 1) * 26 * scale : a?.aim ? x(a.aim) + a.aim.offset : a ? x(a) + (a.facing === 'left' ? -1 : 1) * 42 * scale : x(prop),
-      prop.behind && a ? y(a) - 106 * scale : a?.aim ? y(a.aim) - a.aim.height + 2 : a ? y(a) - (a.pose === 'sit' || a.pose === 'kneel' ? 74 : 133) * scale : y(prop) - (prop.elevation || 0) * height / (100 * unit),
-      prop.scale, stageWidth, prop.effect);
+    const handPoint = (a, prop, scale) => {
+      const dir = a.facing === 'left' ? -1 : 1;
+      const conceal = prop?.conceal || 0;
+      if (conceal) return [x(a) + dir*scale*(47-89*conceal), y(a) - scale*(128-20*conceal)];
+      if (a.aim) return [x(a.aim)+a.aim.offset, y(a.aim)-a.aim.height];
+      return [x(a)+dir*45*scale, y(a)-(['sit','kneel'].includes(a.pose) ? 79 : 128)*scale];
+    };
+    const propAt = (prop, a, scale = 1) => {
+      let [px,py] = a ? handPoint(a,prop,scale) : [x(prop),y(prop)-(prop.elevation||0)*height/(100*unit)];
+      const size = a && ['gift','gift-ribbon','box'].includes(prop.type) ? Math.min(prop.scale,1.1*scale) : prop.scale;
+      if (a && prop.type === 'gift-ribbon') py -= 22*scale;
+      return drawProp(prop.type,px,py,size,stageWidth,prop.effect);
+    };
     const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor + (p.order || 0) * 0.01,
       svg: Number.isFinite(p.alpha) ? `<g opacity="${Math.min(1, p.alpha)}">${propAt(p)}</g>` : propAt(p) }));
     for (const actor of layout.actors) {
@@ -273,11 +282,17 @@
         : seated ? 'M0 -54 Q28 -60 48 -45 L48 -4 H63 M0 -54 L-30 -29 L-20 -5 H-5'
         : actor.pose === 'walk' ? `M0 -98 L${-27-11*stride} -51 L${-41-17*stride} -5 h20 M0 -98 L${28+11*stride} -53 L${41+17*stride} -5 h18`
         : 'M0 -98 L-25 -47 L-32 -4 H-51 M0 -98 L24 -47 L38 -4 H57';
-      const aim = actor.aim && [(x(actor.aim) + actor.aim.offset - x(actor)) / (scale * dir), (y(actor.aim) - actor.aim.height - y(actor)) / scale];
-      const arm = aim ? `M${shoulder} ${top} Q-27 ${top + 24} -20 ${body - 10} M${shoulder} ${top} Q${shoulder + (aim[0] - shoulder) * 0.43} ${Math.min(top + 55, aim[1] - 14)} ${aim[0]} ${aim[1]}`
-        : actor.pose === 'hips' && !held.length ? `M0 ${top} L-52 ${top + 49} L-14 ${body - 4} M0 ${top} L51 ${top + 48} L17 ${body - 2}`
-        : held.length || ['reach', 'pull', 'unlock'].includes(actor.pose) ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q25 ${top + 38} 42 ${seated ? -81 : -140}`
-        : `M0 ${top} Q-35 ${top + 35} -33 ${body - 8} M0 ${top} Q32 ${top + 29} 34 ${body - 5}`;
+      const location = (actor.aim || held.length) ? handPoint(actor,held[0],scale) : null;
+      const nearHand = location ? [(location[0]-x(actor))/(dir*scale),(location[1]-y(actor))/scale]
+        : actor.pose === 'hips' ? [22,body-7] : [42,body-13];
+      const farHand = actor.pose === 'hips' ? [-20,body-8] : [shoulder-33,body-12];
+      const arm = (side, hand) => {
+        const sx = shoulder+side*19, sy = top+9;
+        const elbowX = sx+(hand[0]-sx)*0.51+side*13;
+        const elbowY = sy+(hand[1]-sy)*0.58+9;
+        return `<path d="M${sx} ${sy} Q${elbowX} ${elbowY} ${hand[0]} ${hand[1]}" stroke="#211b1b" stroke-width="12"/><path d="M${sx} ${sy} Q${elbowX} ${elbowY} ${hand[0]} ${hand[1]}" stroke="${color}" stroke-width="6.5"/>`;
+      };
+      const palm = (hand, radius=5.8) => `<circle cx="${hand[0]}" cy="${hand[1]}" r="${radius}" fill="#f3d3aa" stroke-width="2.4"/>`;
       const mouth = { neutral: 'M-6 20 H14', happy: 'M-10 15 Q5 40 23 15', angry: 'M-13 29 Q5 7 23 26',
         sad: 'M-10 27 Q6 11 21 27', surprised: 'M2 19 C2 7 15 7 15 19 C15 32 2 32 2 19Z', worried: 'M-9 23 Q6 12 21 24' }[actor.face];
       const brows = actor.face === 'angry' ? '<path d="M-23 -14l13 8m20-1 15-9"/>' :
@@ -306,15 +321,21 @@
           <path d="M-9 1Q0 12 9 1" stroke="#fff6e6" stroke-width="2.5"/><path d="M-15 ${hem - 7}Q0 ${hem - 4} 15 ${hem - 7}" stroke="#211b1b" stroke-opacity=".35" stroke-width="2"/>`;
       const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity=".21"/>
         <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale})" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-          <path d="${legs} M0 ${body} L${shoulder} ${top} ${shoulder && !aim ? '' : arm}"/>
-          ${shoulder && !aim ? `<path d="M${shoulder} ${top} q30 15 33 52 M${shoulder} ${top} Q25 -83 10 -76"/>` : ''}
+          <path d="${legs} M0 ${body} L${shoulder} ${top}"/>
+          ${arm(-1,farHand)}${palm(farHand)}
           <g transform="translate(${shoulder} ${top - 40 - Math.abs(actor.laugh || 0) * 9}) rotate(${bending * 21 + (actor.laugh || 0) * 8})">
             <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
             <circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
           </g><g transform="translate(${shoulder} ${top}) rotate(${tilt})" stroke-width="3.5">${torso}</g>
-        </g>${held.map(prop => propAt(prop, actor, scale)).join('')}`;
-      layers.push({ floor: actor.floor, svg: drawing });
+          ${arm(1,nearHand)}${!actor.aim && !held.length ? palm(nearHand) : ''}
+        </g>${held.filter(prop=>!prop.behind).map(prop=>propAt(prop,actor,scale)).join('')}`;
+      const behind = held.filter(prop=>prop.behind).map(prop=>propAt(prop,actor,scale)).join('');
+      layers.push({ floor: actor.floor, svg: behind+drawing });
+      if (location && (!held[0]?.behind || actor.aim)) {
+        const gripSvg = `<circle cx="${location[0]}" cy="${location[1]}" r="${6*scale}" fill="#f3d3aa" stroke="#211b1b" stroke-width="${2.4*scale}"/>`;
+        layers.push({ floor: Math.max(actor.floor,actor.aim?.floor || 0)+0.025, svg: gripSvg });
+      }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g transform="scale(${unit})">${layers.sort((a, b) => a.floor - b.floor).map(layer => layer.svg).join('')}</g></svg>`;
   }
