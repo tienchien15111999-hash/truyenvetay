@@ -3791,6 +3791,41 @@ function artResult(scene, image, photo, style, roles, camera, width = W, height 
     motionScene: null, motionBase: null, frameHeight: height, bakedDate: false };
 }
 
+const NO_TEXT_RULE = 'ABSOLUTELY NO TEXT of any kind: no letters, words, numbers, captions, subtitles, speech bubbles, signs, logos, labels, banners, watermarks, UI or handwriting anywhere in the image. Any sign, screen, banknote, book or poster must show only blank or abstract shapes.';
+function cleanBrief(text) {
+  let t = String(text || '').split('\n').filter(l => !/^\s*(?:\[[A-Z]+\]\s*)?Composition:/i.test(l) || true).join(' ');
+  t = t.replace(/["“”‘’«»][^"“”‘’«»]{0,120}["“”‘’«»]/g, ' ')
+    .replace(/\b(?:text|sign|label|caption|banner|poster|screen|subtitle|title)s?\s+(?:reading|saying|that says|showing|with)\b[^.;]*/gi, ' ')
+    .replace(/\b(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d[\d.,]*\s?(?:VND|USD|đ|\$|%|k|tr))/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  return t.length >= 25 ? t.slice(0, 480) : '';
+}
+const castSheetJobs = new Map();
+async function ensureCastSheets(style, roles) {
+  const project = activeProject;
+  if (!project || !style) return;
+  for (const role of roles.slice(0, 3)) {
+    if (project.castRefs?.[style]?.[role]?.inlineData) continue;
+    const key = project.id + '|' + style + '|' + role;
+    if (!castSheetJobs.has(key)) {
+      castSheetJobs.set(key, (async () => {
+        const cue = String(chars || '').split(/[;\n]/).filter(e => e.trimStart().startsWith(role + ' ')).join('; ').slice(0, 400);
+        const name = castLock[role]?.nm ? role + ' is ' + castLock[role].nm : role;
+        const prompt = [
+          `Character design reference sheet in full color. ${CLOUD_ART_STYLES[style]}`,
+          `One single character, ${name}. Full body, standing, facing the viewer, neutral friendly expression, simple everyday clothes, clear face, plain light grey background, no props, no other people.`,
+          cue && `Character design: ${cue}`,
+          NO_TEXT_RULE
+        ].filter(Boolean).join('\n');
+        const image = await renderStoryArt([{ text: prompt }], fm.ar, prompt);
+        const photo = artPhoto(image, 460);
+        project.castRefs = { ...project.castRefs, [style]: { ...project.castRefs?.[style], [role]: photo } };
+        log(`  🧑 Đã tạo mẫu nhân vật ${role} để giữ giống nhau ở mọi cảnh.`);
+      })().catch(error => { castSheetJobs.delete(key); if (abortGen) throw error; log(`  ℹ Chưa tạo được mẫu nhân vật ${role}: ${error.message}`); }));
+    }
+    await castSheetJobs.get(key);
+  }
+}
 async function illustratedImage(s, sceneNo, mode = $('isrc').value, withoutReferences = false) {
   const style = cloudArtStyle(s), aspect = fm.ar;
   if (!style) throw new Error('Chọn phong cách tranh AI cho dự án rồi bấm Vẽ lại.');
@@ -3805,15 +3840,17 @@ async function illustratedImage(s, sceneNo, mode = $('isrc').value, withoutRefer
     ? 'Recurring characters in frame: ' + roles.map(role => castLock[role]?.nm ? role + ' is ' + castLock[role].nm : role).join(', ') + '.'
     : '';
   const publicCast = people.length ? `Recognizable real people present: ${people.map(({ role, name }) => `${role} is ${name}`).join('; ')}. Preserve their recognizable facial structure and age while following the selected style.` : '';
-  const graphics = hasFacts ? 'Leave an upper corner quiet for later graphics. Do not draw a calendar, date, timeline or count.' : '';
+  const graphics = 'Do not draw any calendar, date, timeline, counter, number, sign, label, screen text or user interface.';
   const castCues = String(chars || '').split(/[;\n]/)
     .filter(entry => roles.some(role => entry.trimStart().startsWith(role + ' '))).join('; ').slice(0, 400);
+  if (!withoutReferences && mode !== 'horde') await ensureCastSheets(style, roles);
+  const briefText = cleanBrief(s.image);
   const prompt = [
     `Draw one ${aspect} story frame in full color. ${CLOUD_ART_STYLES[style]}`,
     moment.cue, visibleCast, publicCast, framing, graphics,
-    'Keep essential details at least 9% from the edges. Artwork only, without a collage, captions or watermarks.',
-    `Current Vietnamese narration: ${String(s.text || '').slice(0, 420)}`,
-    `Current visual brief (follow the narration if they disagree): ${String(s.image || '').slice(0, 460)}`,
+    'Keep essential details at least 9% from the edges. Artwork only, without a collage.',
+    NO_TEXT_RULE,
+    briefText ? `Scene to draw: ${briefText}` : `Scene to draw (narration, depict the action only, never write these words): ${String(s.text || '').slice(0, 300)}`,
     castCues && `Character designs for this scene: ${castCues}`
   ].filter(Boolean).join('\n');
   let image;
