@@ -196,9 +196,20 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
   <p class="hint">Tranh được chia theo diễn biến. Thời lượng tính từ lời đọc, hoặc ước lượng theo lời kể nếu tắt giọng.</p>
   <label class="chk"><input type="checkbox" id="sub" checked>Hiện phụ đề tiếng Việt</label>
   <select id="vmode" hidden><option value="hand">hand</option></select>
-  <input type="hidden" id="isrc" value="hybrid">
-  <input type="hidden" id="cfStyle" value="anime">
-  <div id="cloudStyleBox" hidden><p id="cloudArtHint"></p></div>
+  <label for="isrc"><b>Cách vẽ tranh</b></label>
+  <select id="isrc" onchange="vui();if(scenes.length&&!projectBusy())renderGallery()">
+    <option value="hybrid">Nhân vật SVG ghép lên nền AI (có động tác, nhẹ hạn mức)</option>
+    <option value="illustrated">100% AI vẽ cả nhân vật (ảnh tĩnh, đồng nhất nhất, không cử động)</option>
+  </select>
+  <div id="cloudStyleBox" hidden>
+    <label for="cfStyle">Phong cách tranh AI</label>
+    <select id="cfStyle">
+      <option value="anime">Anime điện ảnh</option>
+      <option value="threeD">Hoạt hình 3D</option>
+      <option value="portrait">Ảnh thực</option>
+    </select>
+    <p id="cloudArtHint"></p>
+  </div>
   <div id="svgStyleBox" hidden>
     <input type="hidden" id="cmode" value="vivid">
     <input type="checkbox" id="bgOn" checked hidden>
@@ -228,7 +239,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 
 <div class="box" id="galBox" hidden>
   <b>🖼 Xem trước tranh</b>
-  <div style="margin:10px 0"><button type="button" id="fixAllBtn" class="warn" onclick="fixAllScenes()">🛠 Tự nhận lỗi và vẽ lại tất cả</button> <span id="fixAllStatus" class="hint" role="status"></span></div>
+  <div style="margin:10px 0"><button type="button" id="fixAllBtn" class="warn" onclick="fixAllScenes()">🛠 Tự nhận lỗi và vẽ lại tất cả</button> <button type="button" class="w" onclick="redrawEverything()">🎨 Vẽ lại TOÀN BỘ theo cách vẽ đang chọn</button> <span id="fixAllStatus" class="hint" role="status"></span></div>
   <details id="replanPanel" style="margin:12px 0">
     <summary>Dựng lại bố cục các cảnh đã chọn</summary>
     <label for="replanRange">Số cảnh hoặc khoảng cảnh</label>
@@ -3977,6 +3988,18 @@ const hybridPlaces = {
   forest: 'A woodland path with layered foliage and filtered afternoon light',
   plain: 'A quiet, softly lit neutral setting with a matte surface and soft natural shadows'
 };
+function fallbackPropPaths(type){
+  const t=String(type||'').toLowerCase();
+  const color=[[/green|xanh/,'#3fae5a'],[/red|đỏ/,'#d64545'],[/gold|yellow|vàng/,'#e8b43a'],[/blue/,'#3f7fc4'],[/purple/,'#8a56c2'],[/orange/,'#e8832f'],[/white/,'#f2efe6'],[/black/,'#3a3a3a']]
+    .find(([re])=>re.test(t))?.[1]||'#9aa5b1';
+  if(/button|switch/.test(t)) return [
+    {d:'M-42 0H42L36-14H-36Z',fill:'#4b4f58'},
+    {d:'M-28-14Q-28-46 0-46Q28-46 28-14Z',fill:color},
+    {d:'M-14-30Q-8-40 4-40',fill:'#ffffff'}].slice(0,2);
+  if(/lever|handle/.test(t)) return [{d:'M-30 0H30V-12H-30Z',fill:'#4b4f58'},{d:'M-5-12H5L9-70H-9Z',fill:color},{d:'M0-70m-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0',fill:'#d64545'}];
+  if(/screen|monitor|display|panel/.test(t)) return [{d:'M-46-20H46V-84H-46Z',fill:'#2d3138'},{d:'M-38-28H38V-76H-38Z',fill:color},{d:'M-8 0H8V-20H-8Z',fill:'#4b4f58'}];
+  return [{d:'M-40 0H40V-64H-40Z',fill:color},{d:'M-40-64H40L32-76H-32Z',fill:'#ffffff'},{d:'M-40-30H40',fill:'#00000000'}].slice(0,2);
+}
 function hybridAcceptsProp(type) {
   return !!type && (['laser-fence','pool','printer','conveyor','safe','gold-button','red-button','cash-stack','lantern','door','blocks', 'marble', 'bench', 'counter', 'cabinet', 'drawer'].includes(type) || Object.hasOwn(PROPS, propResolve(type)));
 }
@@ -4291,7 +4314,15 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
   if(layout.direction){
     const p=layout.direction;
     const missing=p.opening.filter(o=>p.show.includes(o.id)&&!hybridAcceptsProp(o.type)&&!o.paths?.length&&!p.painted.some(v=>v.id===o.id));
-    if(missing.length) throw Error('Thiếu hình đạo cụ '+missing.map(o=>o.type).join(', ')+'. Dùng Dựng lại bố cục.');
+    if(missing.length){
+      // Gemini đặt tên đạo cụ lạ (vd green-button): tự vẽ hình thay thế thay vì báo lỗi cả cảnh.
+      for(const o of missing){
+        const paths=fallbackPropPaths(o.type);
+        o.paths=paths; o.embedded=false;
+        for(const st of p.steps) if(st.next?.id===o.id) st.next.paths=paths;
+      }
+      log('  ℹ Cảnh '+sceneNo+': tự vẽ hình cho '+missing.map(o=>o.type).join(', ')+'.');
+    }
   }
   const frames = layout.reference ? 32 : layout.direction ? Math.min(40, Math.max(16, layout.direction.steps.length*8)) : 0;
   const action = frames ? { at: 0, frames, actor: layout.direction?.steps.find(step => step.actor)?.actor || '' } : layout.action;
@@ -4438,6 +4469,23 @@ async function rebuildShots(auto){
   }
 }
 
+async function redrawEverything() {
+  if (projectBusy() || !scenes.length) return;
+  const mode = $('isrc').value;
+  if (!confirm('Vẽ lại tất cả ' + scenes.length + ' cảnh bằng "' + (mode === 'illustrated' ? '100% AI' : 'SVG ghép nền') + '"? Tranh hiện tại sẽ bị thay (giữ lời và giọng đọc). Chế độ AI dùng hạn mức Cloudflare.')) return;
+  const status = $('fixAllStatus');
+  abortGen = false;
+  $('stp').hidden = false;
+  for (let i = 0; i < scenes.length && !abortGen; i++) {
+    status.textContent = 'Đang vẽ lại cảnh ' + (i + 1) + '/' + scenes.length + '…';
+    if (mode === 'illustrated') { scenes[i].canRetryWithoutReferences = false; }
+    await redraw(i);
+    if (mode === 'illustrated' && cloudflareBlocked) { status.textContent = 'Cloudflare báo hết hạn mức, dừng tại cảnh ' + (i + 1) + '. Các cảnh đã vẽ vẫn được giữ.'; break; }
+  }
+  $('stp').hidden = true;
+  const left = badSceneIndexes().length;
+  if (!/Cloudflare báo/.test(status.textContent)) status.textContent = left ? 'Xong, còn ' + left + ' cảnh lỗi. Bấm "Tự nhận lỗi" để thử lại.' : 'Đã vẽ lại xong toàn bộ.';
+}
 function badSceneIndexes() {
   return scenes.map((s, i) => {
     const note = s.artNote || '';
@@ -6418,6 +6466,7 @@ async function openStoryProject(id) {
       if (el.type === 'checkbox') el.checked = !!value;
       else el.value = value;
     }
+    if (['hybrid', 'illustrated'].includes(data.settings?.isrc)) $('isrc').value = data.settings.isrc;
     if (data.srcMode) srcTab(data.srcMode);
     $('idea').value = data.idea;
     $('sub').checked = sub = !!data.sub;
