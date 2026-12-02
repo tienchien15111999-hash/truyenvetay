@@ -209,8 +209,9 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
   <p class="hint" id="mvHint" hidden></p>
   <label class="chk" id="interaction2dRow" style="margin-top:8px"><input type="checkbox" id="interaction2d" onchange="motion2DUI();saveSet()">Hoạt hình 2D theo hành động trong truyện</label>
   <p class="hint" id="interactionHint" hidden>Bật trước khi tạo video, hoặc bật rồi bấm Vẽ lại trên cảnh muốn đổi. Có thể chọn động tác cho từng cảnh trong phần xem trước.</p></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="fastMode" checked onchange="saveSet()">Chế độ nhanh (bỏ bước viết lại mô tả, vẽ nhiều cảnh song song)</label>
   <button id="go" onclick="start(false)">Bắt đầu tạo video</button>
-  <button id="retryBtn" class="warn" onclick="start(true)" hidden>🔄 Chạy bù các tranh lỗi</button>
+  <button id="retryBtn" class="warn" onclick="fixAllScenes()" hidden>🔄 Chạy bù các tranh lỗi</button>
   <button id="stp" class="w" onclick="stopGen()" hidden>■ Dừng tạo</button>
 </div>
 
@@ -227,6 +228,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 
 <div class="box" id="galBox" hidden>
   <b>🖼 Xem trước tranh</b>
+  <div style="margin:10px 0"><button type="button" id="fixAllBtn" class="warn" onclick="fixAllScenes()">🛠 Tự nhận lỗi và vẽ lại tất cả</button> <span id="fixAllStatus" class="hint" role="status"></span></div>
   <details id="replanPanel" style="margin:12px 0">
     <summary>Dựng lại bố cục các cảnh đã chọn</summary>
     <label for="replanRange">Số cảnh hoặc khoảng cảnh</label>
@@ -373,7 +375,7 @@ const log = m => {
 };
 const A = () => ctxA || (ctxA = new (window.AudioContext || window.webkitAudioContext)());
 
-const CF = ['aiProvider', 'fmt', 'keys', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d'];
+const CF = ['aiProvider', 'fmt', 'keys', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d', 'fastMode'];
 const CLOUD_STYLE_NAMES = { threeD: 'Hoạt hình 3D', anime: 'Anime điện ảnh', portrait: 'Ảnh thực' };
 const validCloudStyle = value => Object.hasOwn(CLOUD_STYLE_NAMES, value) ? value : '';
 function setFmt() {
@@ -3993,11 +3995,11 @@ async function directStory(sc, lastScene=sc.scenes.length, replace=null) {
     'Động tác mới ghép từ các bước pose: actor, x, floor, elevation (độ cao chân %), pose:stand|sit|kneel|bend, angle (độ xoay quanh hông, 90 nằm), near,far,foot,back là đích tay trước, tay sau, chân trước, chân sau [x,y] đơn vị cơ thể, x dương về phía nhìn, y âm lên trên, hông [0,-98], vai [19,-172], đầu [0,-221]. Tay trước điều khiển vật đang giữ. Dùng pose liên tiếp để diễn đào, ôm, ngã, vẫy, đắp chăn, leo, nhảy. step.face (neutral,happy,angry,sad,surprised,worried), facing, look (vai hoặc ID), tempo 0.6–1.6, anticipation 0–1. reach target để chạm người khác. carry actor target để bế, release target x floor pose angle để đặt người xuống. Giữ cả hai trong cast. size điều chỉnh tỷ lệ nhân vật trong pose (bé sơ sinh 0.28, người lớn 1). mount object với pose và elevation để ngồi hoặc trèo lên vật, dismount bước xuống. Khi khó diễn liên tục, cắt sang kết quả rõ ràng.',
     'Treo dùng hang x,floor,elevation (thường 35), lấy xuống take, bật light, tắt extinguish. Đèn lồng lantern, cửa door. Tránh để dụng cụ đi theo người sau khi xong việc: put trước khi rời. Đồ mới hoặc cần hình riêng khai báo type tiếng Anh và paths:[{d:"M...Z",fill:"#aabbcc"}] 3–12 đường SVG màu, gốc giữa đáy, y âm lên, người cao 270 đơn vị, vẽ đúng tỷ lệ. grab:[x,y] điểm cầm cùng đơn vị. Xe, giường cần đủ lớn. Dùng show để giữ vật liên quan trong khung.',
     'Quy tắc ưu tiên: lời kể là nguồn chính. Mỗi shot có required là danh sách các vai và ID đạo cụ bắt buộc phải thấy. Mỗi shot có subject nêu điều phải thấy, focus trỏ đúng ID trong show hoặc cast. Khi chỉ có phong cảnh ghi scenery tiếng Anh và đảm bảo places.background tả cụ thể cảnh ấy. Một sơ đồ cố định mỗi phòng, sân, tầng, địa điểm. Cùng chỗ dùng samePlace:true, đổi góc bằng cut, ánh sáng bằng light. Khác nơi dùng ID mới. Nếu nơi thay đổi vật lý lớn (đất bị đào thành hố) dùng ID mới với các mốc cũ. Tấm ảnh trên một vật là đạo cụ photo rộng 170, cao 114, có paths mô tả bên trong, đặt trên vật từ cảnh trước, cận ảnh giữ nguyên nơi, người trong ảnh không vào cast.',
-    'Vật cố định đã có trên nền ghi embedded:true, mô tả hình dạng, vị trí cụ thể trong places.background. Vật chuyển động dùng SVG. Hố tiền là nền, chỉ bó đang lấy mới có SVG. Cảnh giải thích cơ chế phải nhìn thấy máy, dòng chuyển động và đích. Có sẵn printer, conveyor, cash-stack, safe, gold-button, red-button. Dùng slide object x floor elevation để trượt đồ dọc băng tải. Ảnh, chăn... cần paths riêng nếu chưa có. Đổi địa điểm khi lên sân thượng hoặc ra đất trống. Đừng dùng phòng chung cho các nhịp khác nghĩa.',
+    'Vật cố định đã có trên nền ghi embedded:true, mô tả hình dạng, vị trí cụ thể trong places.background. Vật chuyển động dùng SVG. Hố tiền là nền, chỉ bó đang lấy mới có SVG. Cảnh giải thích cơ chế phải nhìn thấy máy, dòng chuyển động và đích. Có sẵn printer, conveyor, cash-stack, safe, gold-button, red-button; chỉ đưa vào show khi câu của cảnh đó nhắc tới. Dùng slide object x floor elevation để trượt đồ dọc băng tải. Ảnh, chăn... cần paths riêng nếu chưa có. Đổi địa điểm khi lên sân thượng hoặc ra đất trống. Đừng dùng phòng chung cho các nhịp khác nghĩa.',
     'Mỗi shot dùng ages:{MAIN:"adult",SECOND:"child"} cho tuổi lúc bắt đầu, chọn baby,child,teen,adult,elder. Khi đổi tuổi trong cảnh dùng pose age. Tách vai người kể và người được nói đến. step.effect="splash" khi chạm nước, pose angle và elevation để bay, rơi, nằm. Cho thấy tay chạm chăn, người nằm trên giường khi đắp. poster là thời điểm 0–1 nhìn rõ nhất hành động trong shot.',
-    'Trước khi lập shot đọc toàn bộ lời kể, kể cả các câu sau. Đăng ký từ sớm những vật, nơi và đích hành động cần xuất hiện sau. Khu liền kề thấy cùng khung: một places.id chung, hoặc mỗi zone có stage:"id-chung" trỏ tới places mô tả bao quát. Tọa độ x,floor % chung, giữ hướng, màu, kích cỡ, vị trí, ID xuyên suốt khi quay lại. landmark:true cho vật mốc như hàng rào, hồ. Đổi cỡ khung bằng cut. Hiện diện trong không gian khác với lọt vào khung.',
+    'Trước khi lập shot đọc toàn bộ lời kể, kể cả các câu sau. Đăng ký từ sớm những vật, nơi và đích hành động cần xuất hiện sau. Khu liền kề thấy cùng khung: một places.id chung, hoặc mỗi zone có stage:"id-chung" trỏ tới places mô tả bao quát. Tọa độ x,floor % chung, giữ hướng, màu, kích cỡ, vị trí, ID xuyên suốt khi quay lại. landmark:true CHỈ cho vật mốc mà lời kể của chính cảnh đó nhắc tới; vật không được kể trong cảnh thì không đưa vào show, không đặt landmark. Đổi cỡ khung bằng cut. Hiện diện trong không gian khác với lọt vào khung.',
     'Vật A ở trên vật B dùng on:"id-B",dx,rise độ lệch ngang và lên % từ điểm tựa. Quan hệ nhiều tầng: ảnh on tiền, tiền on hố. Vật trong ngăn kín dùng container. put on để đặt lên vật mới. Cận ảnh, thư, màn hình dùng inset:"id-vật" và cùng chỗ, cast chỉ vai thật bên ngoài, depicted liệt kê vai chỉ xuất hiện trong ảnh, hình bên trong dùng paths của vật. Chỉ flashback:true khi thực sự sang hồi tưởng. Phân giải đó, ấy, phía trên bằng ID kể cả cách nhiều câu. Giữ nguyên vật và nội dung khi đổi góc.',
-    'Văng, bay, nhảy từ A tới B dùng do:flight actor, from:id-A, object:id-B, arc:18, effect:splash khi rơi vào nước. Đặt cả hai ở một stage, kể cả khi chia hai nhịp. Có sẵn laser-fence và pool, ví dụ x=24 và 70, floor=80, scale=1 ngang hoặc 0.55 dọc; reach effect:shock trước flight. Khung rộng ở giữa quỹ đạo, poster tại lúc bay. Không vẽ đích mới sau khi bay.',
+    'Văng, bay, nhảy từ A tới B dùng do:flight actor, from:id-A, object:id-B, arc:18, effect:splash khi rơi vào nước. Đặt cả hai ở một stage, kể cả khi chia hai nhịp. Chỉ khi lời kể nhắc tới hàng rào laser hoặc hồ bơi mới dùng laser-fence và pool (ví dụ x=24 và 70, floor=80, scale=1 ngang hoặc 0.55 dọc), tuyệt đối không thêm chúng vào cảnh không nhắc tới; reach effect:shock trước flight. Khung rộng ở giữa quỹ đạo, poster tại lúc bay. Không vẽ đích mới sau khi bay.',
     'Bảng nhân vật: ' + (sc.characters || ''),
     'Lời kể và gợi ý bố cục:',
     ...sc.scenes.map((scene, i) => (i + 1) + '. ' + scene.text + (scene.image ? ' | Hình: ' + scene.image.split('\n')[0] : ''))
@@ -4363,12 +4365,13 @@ function selectedShots(value,count){
   return [...chosen].sort((a,b)=>a-b);
 }
 
-async function rebuildShots(){
+async function rebuildShots(auto){
   if(projectBusy()||$('isrc').value!=='hybrid') return;
-  const status=$('replanStatus');
+  const status=Array.isArray(auto)?$('fixAllStatus'):$('replanStatus');
   let ids;
-  try{ids=selectedShots($('replanRange').value,scenes.length);}
+  try{ids=Array.isArray(auto)?auto:selectedShots($('replanRange').value,scenes.length);}
   catch(error){status.textContent=error.message;return;}
+  const tolerant=Array.isArray(auto), failedIds=new Set();
   const original=scenes.slice(),pending=scenes.slice();
   abortGen=false;
   cloudflareBlocked=null;
@@ -4380,10 +4383,13 @@ async function rebuildShots(){
     const draft={characters:chars,scenes:scenes.map(s=>({text:s.text,image:s.image,visibleCast:s.visibleCast,direction:s.direction}))};
     await directStory(draft,Math.min(draft.scenes.length,ids.at(-1)+3),new Set(ids));
     for(const i of ids){
-      if(!draft.scenes[i].direction||draft.scenes[i].direction.issue)
-        throw Error('Cảnh '+(i+1)+'. '+(draft.scenes[i].direction?.issue||'Chưa có bố cục.'));
+      if(!draft.scenes[i].direction||draft.scenes[i].direction.issue){
+        if(!tolerant) throw Error('Cảnh '+(i+1)+'. '+(draft.scenes[i].direction?.issue||'Chưa có bố cục.'));
+        failedIds.add(i);
+      }
     }
     for(const i of ids){
+      if(failedIds.has(i)) continue;
       if(abortGen) throw Error('Đã dừng.');
       status.textContent='Đang dựng cảnh '+(i+1)+'…';
       const next={...original[i],planIssue:'',direction:draft.scenes[i].direction,composition:null,motionChoice:'auto'};
@@ -4403,18 +4409,24 @@ async function rebuildShots(){
         next.hybridBackgroundSource=prior.hybridBackgroundSource;
         next.artCamera=null;
       }
-      const result=await hybridImage(next,i+1,{pool:pending,keepBackground:!!sameInset});
-      if(result.hybridBackgroundSource!=='ai'&&original[i].hybridBackgroundSource==='ai')
-        throw Error('Chưa tạo được nền AI cho cảnh '+(i+1)+'. '+result.artNote);
-      pending[i]={...next,...result,ok:true,failed:false};
+      try{
+        const result=await hybridImage(next,i+1,{pool:pending,keepBackground:!!sameInset});
+        if(result.hybridBackgroundSource!=='ai'&&original[i].hybridBackgroundSource==='ai')
+          throw Error('Chưa tạo được nền AI cho cảnh '+(i+1)+'. '+result.artNote);
+        pending[i]={...next,...result,ok:true,failed:false};
+      }catch(error){
+        if(!tolerant||abortGen) throw error;
+        failedIds.add(i); log('  ⚠ Cảnh '+(i+1)+': '+error.message);
+      }
     }
     if(abortGen) throw Error('Đã dừng.');
-    for(const i of ids) scenes[i]=pending[i];
+    const done=ids.filter(i=>!failedIds.has(i));
+    for(const i of done) scenes[i]=pending[i];
     if(activeProject && !await saveStoryProject()){
-      for(const i of ids) scenes[i]=original[i];
+      for(const i of done) scenes[i]=original[i];
       throw Error('Chưa lưu được dự án.');
     }
-    status.textContent='Đã dựng lại '+ids.length+' cảnh. Giữ nguyên lời và giọng đọc.';
+    status.textContent='Đã dựng lại '+done.length+'/'+ids.length+' cảnh'+(failedIds.size?'. Còn lỗi: cảnh '+[...failedIds].map(i=>i+1).join(', ')+' (bấm nút lần nữa để thử lại).':'. Giữ nguyên lời và giọng đọc.');
     renderGallery();
     refreshArtworkProgress();
     refreshStoryProjects();
@@ -4424,6 +4436,33 @@ async function rebuildShots(){
     $('stp').hidden=true;
     lockDrawingSettings(false);
   }
+}
+
+function badSceneIndexes() {
+  return scenes.map((s, i) => {
+    const note = s.artNote || '';
+    const bad = !s.cv || s.failed || s.planIssue || s.direction?.issue ||
+      /^(Chưa vẽ lại|Chưa đổi|Bố cục tạm)/u.test(note) || /Nền AI:/u.test(note);
+    return bad ? i : -1;
+  }).filter(i => i >= 0);
+}
+async function fixAllScenes() {
+  if (projectBusy()) return;
+  const status = $('fixAllStatus');
+  const ids = badSceneIndexes();
+  if (!ids.length) { status.textContent = 'Không thấy cảnh nào lỗi.'; return; }
+  if ($('isrc').value === 'hybrid') {
+    status.textContent = 'Tìm thấy ' + ids.length + ' cảnh lỗi (' + ids.map(i => i + 1).join(', ') + '). Đang dựng lại…';
+    await rebuildShots(ids);
+    return;
+  }
+  for (const i of ids) {
+    if (abortGen) break;
+    status.textContent = 'Đang vẽ lại cảnh ' + (i + 1) + '/' + ids.length + ' cảnh lỗi…';
+    await redraw(i);
+  }
+  const left = badSceneIndexes().length;
+  status.textContent = left ? 'Còn ' + left + ' cảnh lỗi, bấm lại để thử tiếp.' : 'Đã vẽ lại xong.';
 }
 
 function addHybridEditors(card, scene, i) {
@@ -5235,6 +5274,7 @@ async function start(isRetry = false) {
         try { await learnCastPeople(); } catch (e) { if (abortGen) throw e; log('  ⚠ Chưa học được nhân vật nổi tiếng: ' + e.message); }
       }
       try {
+        if (imageMode === 'hybrid' && $('fastMode')?.checked) throw Object.assign(Error('chế độ nhanh'), { skip: true });
         $('log').textContent = '🎬 Đang ghép hình ảnh cho khớp với lời kể...';
         const imgs = await refineImages(sc);
         sc.scenes.forEach((x, i) => { if (imgs[i]) x.image = imgs[i]; });
@@ -5242,7 +5282,8 @@ async function start(isRetry = false) {
         if (drafts) log(`  ℹ ${drafts} cảnh dùng mô tả từ kịch bản vì chưa nhận được bố cục.`);
       } catch (e) {
         if (abortGen) throw e;
-        log('  ⚠ Chưa ghép được hình theo lời kể, dùng mô tả có sẵn: ' + e.message);
+        if (e.skip) log('  ⚡ Chế độ nhanh: dùng thẳng mô tả kịch bản, đạo diễn sẽ lo bố cục.');
+        else log('  ⚠ Chưa ghép được hình theo lời kể, dùng mô tả có sẵn: ' + e.message);
       }
       if (imageMode === 'hybrid') {
         try {
@@ -5291,9 +5332,11 @@ async function start(isRetry = false) {
     let done = scenes.filter(s => s.cv).length;
     $('bar').style.width = (done / scenes.length * 100) + '%';
 
+    let queue = scenes.map((_, k) => k);
+    const fast = imageMode === 'hybrid' && $('fastMode')?.checked;
     const worker = async () => {
-      while (idx < scenes.length && !abortGen && !imageUnavailable) {
-        const i = idx++;
+      while (idx < queue.length && !abortGen && !imageUnavailable) {
+        const i = queue[idx++];
         const s = scenes[i], no = i + 1;
         const needImg = !s.cv;
         if (!needImg) continue;
@@ -5332,11 +5375,26 @@ async function start(isRetry = false) {
         done++;
         $('bar').style.width = Math.min(100, (done / scenes.length * 100)) + '%';
         log(`✔ Hoàn tất cảnh ${no}/${scenes.length} (${done}/${scenes.length})`);
-        await saveStoryProject();
+        if (!fast || done % 4 === 0 || done === scenes.length) await saveStoryProject();
       }
     };
 
-    if (imageMode === 'hybrid' || isIllustratedMode(imageMode)) await worker();
+    if (fast) {
+      // Pha 1: mỗi địa điểm vẽ nền đúng một lần (3 luồng). Pha 2: các cảnh còn lại dùng lại nền, vẽ 4 luồng.
+      const seen = new Set(), firsts = [], rest = [];
+      scenes.forEach((sc2, k) => {
+        if (sc2.cv) return;
+        const key = sc2.direction?.id || inferSetting(sc2);
+        (seen.has(key) ? rest : firsts).push(k);
+        seen.add(key);
+      });
+      queue = firsts; idx = 0;
+      log(`⚡ Chế độ nhanh: dựng ${firsts.length} nền riêng, sau đó ${rest.length} cảnh còn lại chạy song song.`);
+      await Promise.all([worker(), worker(), worker()]);
+      queue = rest; idx = 0;
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      await saveStoryProject();
+    } else if (imageMode === 'hybrid' || isIllustratedMode(imageMode)) await worker();
     else await Promise.all([worker(), worker()]);
 
     if (imageUnavailable) {
@@ -5577,7 +5635,7 @@ function artworkDataUrl(photo) {
 function refreshArtworkProgress() {
   const drawn = scenes.filter(scene => scene.cv).length;
   $('bar').style.width = (scenes.length ? 100 * drawn / scenes.length : 0) + '%';
-  $('retryBtn').hidden = !scenes.some(scene => !scene.cv);
+  $('retryBtn').hidden = !badSceneIndexes().length;
 }
 
 function canTuneIllustrationCamera(scene) {
@@ -6076,7 +6134,7 @@ const projectManifest = id => projectPrefix(id) + 'manifest';
 const projectAssets = (id, i) => projectPrefix(id) + 'scene:' + i;
 const projectRange = prefix => IDBKeyRange.bound(prefix, prefix + '\uffff');
 const PROJECT_CONTROLS = ['aiProvider', 'fmt', 'isrc', 'cfStyle', 'cmode', 'bgOn', 'motionVid', 'mvCam',
-  'mvTrans', 'trans', 'interaction2d', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'vsrc', 'voice', 'rewriteOn', 'keepNarration'];
+  'mvTrans', 'trans', 'interaction2d', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'vsrc', 'voice', 'rewriteOn', 'keepNarration', 'fastMode'];
 const PROJECT_SCENE = ['text', 'image', 'prev', 'mood', 'ord', 'bgKind', 'art', 'artRoles', 'artStyle', 'artCamera', 'artNote', 'dur',
   'motionHint', 'motionChoice', 'motionScene', 'frameHeight', 'bakedDate', 'visibleCast', 'canRetryWithoutReferences',
   'composition','planIssue', 'direction','geometry','motionReference', 'hybridBackgroundKey', 'hybridBackgroundSource', 'hybridAction', 'hybridFrame'];

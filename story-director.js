@@ -128,7 +128,7 @@
       if (!slug.test(item?.id || '') || initial.has(item.id) || !places.has(item.place) || !slug.test(item.type || '') || (!acceptsProp(item.type) && !item.embedded && !Array.isArray(item.paths))) continue;
       initial.set(item.id, {
         foreheadKiss:item.foreheadKiss===true,on:text(item.on,40),dx:clamp(item.dx,-45,45,0),rise:clamp(item.rise,-15,55,0),
-        landmark:item.landmark===true||['laser-fence','pool'].includes(item.type),
+        landmark:item.landmark===true,
         embedded:item.embedded===true, paths: Array.isArray(item.paths) ? item.paths.slice(0,24).filter(p=>typeof p?.d==='string' && /^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]{1,600}$/.test(p.d) && /^#[0-9a-f]{6}$/i.test(p.fill)).map(({d,fill})=>({d,fill})) : [],
         grab: [clamp(item.grab?.[0],-120,120,0),clamp(item.grab?.[1],-220,80,0)],
         hung: item.hung===true, lit:item.lit===true,
@@ -349,7 +349,11 @@
         ages[role]=shot.ages[role];
         if(actorStarts[role]) delete actorStarts[role].size;
       }
-      for(const item of opening) if(item.landmark&&!show.includes(item.id)) show.push(item.id);
+      // Landmark chỉ hiện lại khi cảnh này thật sự dùng tới nó (bước hành động, tiêu điểm hoặc vật bắt buộc),
+      // không tự dán vào mọi cảnh cùng địa điểm.
+      for(const item of opening) if(item.landmark&&!show.includes(item.id)&&(
+        focus===item.id||(Array.isArray(shot.required)&&shot.required.includes(item.id))||
+        steps.some(st=>[st.object,st.from,st.target,st.container,st.to].includes(item.id)))) show.push(item.id);
       for(const id of show){
         const parent=opening.find(o=>o.id===id);
         const key=parent?.on||parent?.container;
