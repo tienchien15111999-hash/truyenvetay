@@ -246,16 +246,16 @@
   }
 
   function foreground(layout, width, height, drawProp, cast, phase = 0.65) {
-    layout = staged(layout, phase);
+    layout = layout.direction && globalThis.StoryDirector ? StoryDirector.sample(layout, layout.direction, phase) : staged(layout, phase);
     const unit = Math.min(width / (height > width ? 390 : 640), height / 600);
     const stageWidth = width / unit;
     const y = a => a.floor * height / (100 * unit);
     const x = a => a.x * stageWidth / 100;
     const propAt = (prop, a, scale = 1) => drawProp(prop.type,
-      a?.aim ? x(a.aim) + a.aim.offset : a ? x(a) + (a.facing === 'left' ? -1 : 1) * 42 * scale : x(prop),
-      a?.aim ? y(a.aim) - a.aim.height + 2 : a ? y(a) - (a.pose === 'sit' || a.pose === 'kneel' ? 74 : 133) * scale : y(prop),
+      prop.behind && a ? x(a) - (a.facing === 'left' ? -1 : 1) * 26 * scale : a?.aim ? x(a.aim) + a.aim.offset : a ? x(a) + (a.facing === 'left' ? -1 : 1) * 42 * scale : x(prop),
+      prop.behind && a ? y(a) - 106 * scale : a?.aim ? y(a.aim) - a.aim.height + 2 : a ? y(a) - (a.pose === 'sit' || a.pose === 'kneel' ? 74 : 133) * scale : y(prop) - (prop.elevation || 0) * height / (100 * unit),
       prop.scale, stageWidth, prop.effect);
-    const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor,
+    const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor + (p.order || 0) * 0.01,
       svg: Number.isFinite(p.alpha) ? `<g opacity="${Math.min(1, p.alpha)}">${propAt(p)}</g>` : propAt(p) }));
     for (const actor of layout.actors) {
       const faceProfile = profile(cast[actor.role], actor.role);
@@ -268,9 +268,10 @@
       const bending = actor.pose === 'bend' ? Math.max(0.15, actor.bend ?? 0.8) : 0;
       const top = seated ? -111 : -181 + bending * 61;
       const shoulder = bending * 68;
+      const stride = actor.stride || 0;
       const legs = actor.pose === 'kneel' ? 'M0 -54 Q35 -59 47 -31 Q37 -10 16 -2 H-14 M0 -54 Q-25 -40 -24 -14 L-6 -4'
         : seated ? 'M0 -54 Q28 -60 48 -45 L48 -4 H63 M0 -54 L-30 -29 L-20 -5 H-5'
-        : actor.pose === 'walk' ? 'M0 -98 L-29 -51 L-58 -5 H-37 M0 -98 L38 -53 L53 -5 H71'
+        : actor.pose === 'walk' ? `M0 -98 L${-27-11*stride} -51 L${-41-17*stride} -5 h20 M0 -98 L${28+11*stride} -53 L${41+17*stride} -5 h18`
         : 'M0 -98 L-25 -47 L-32 -4 H-51 M0 -98 L24 -47 L38 -4 H57';
       const aim = actor.aim && [(x(actor.aim) + actor.aim.offset - x(actor)) / (scale * dir), (y(actor.aim) - actor.aim.height - y(actor)) / scale];
       const arm = aim ? `M${shoulder} ${top} Q-27 ${top + 24} -20 ${body - 10} M${shoulder} ${top} Q${shoulder + (aim[0] - shoulder) * 0.43} ${Math.min(top + 55, aim[1] - 14)} ${aim[0]} ${aim[1]}`

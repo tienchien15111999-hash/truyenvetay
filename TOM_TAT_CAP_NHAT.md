@@ -2,6 +2,9 @@
 
 ## Cách vẽ hiện tại
 
+- Khi tạo dự án mới, Gemini lập kế hoạch cho cả truyện trước khi vẽ. Mỗi địa điểm có một ID và nền dùng chung. Mỗi đạo cụ có ID, vị trí, người đang cầm, vật chứa, trạng thái mở/đóng và hiện/ẩn.
+- Một cảnh có thể gồm nhiều bước theo lời kể: đi, chạy, quay, cúi, nhặt, đặt, trao, lăn, kéo, đẩy, mở, đóng, giấu, hiện hoặc cho vào túi. Web lưu trạng thái cuối để kế thừa sang cảnh sau. Bấm **Xem chuyển động** hoặc phát video để kiểm tra.
+- Nếu Gemini không trả một kế hoạch hợp lệ, nhật ký báo dùng lại bố cục từng cảnh. Dự án cũ vẫn mở được. Để áp dụng đạo diễn cho toàn truyện đã có, tạo dự án mới từ cùng lời kể.
 - Tạo dự án mới không cần đặt số tranh hoặc số phút. Web chia lời kể theo hành động, thay đổi nhân vật, nơi chốn và kết quả nhìn thấy được. Mặc định dùng nguyên văn. Với ý tưởng ngắn, bỏ chọn giữ nguyên văn để Gemini viết lời kể trước khi chia. Có giọng đọc thì thời lượng cảnh theo tệp âm thanh và một khoảng nghỉ ngắn. Tắt giọng đọc thì dùng ước lượng theo chữ.
 - Tranh hỗ trợ đặt bi xuống sàn, viên bi lăn qua chân người, cúi tìm và hai người kéo ghế. Khi lời kể có người đang làm động tác, web giữ người và đạo cụ ngay cả khi bố cục Gemini gắn nhầm loại cảnh. Bấm **Xem chuyển động** dưới tranh để phát động tác thử. Dùng **Vẽ lại nhân vật** trên dự án cũ để cập nhật động tác và áo.
 - Nhân vật SVG có hồ sơ tóc, dáng mặt, kính, râu, vóc dáng và trang phục theo từng vai. Với người thật được nhận diện, công cụ tìm chân dung Wikipedia theo tên rồi dùng Gemini rút nét ngoại hình nếu có ảnh phù hợp. Cảnh có động tác đã hỗ trợ dùng lớp SVG theo thời gian đọc, áp dụng cả lúc xem trước và xuất video.
