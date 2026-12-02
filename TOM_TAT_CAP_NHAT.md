@@ -2,6 +2,8 @@
 
 ## Cách vẽ hiện tại
 
+- Nhân vật SVG có hồ sơ tóc, dáng mặt, kính, râu, vóc dáng và trang phục theo từng vai. Với người thật được nhận diện, công cụ tìm chân dung Wikipedia theo tên rồi dùng Gemini rút nét ngoại hình nếu có ảnh phù hợp. Cảnh có động tác đã hỗ trợ dùng lớp SVG theo thời gian đọc, áp dụng cả lúc xem trước và xuất video.
+- Các nhịp thử gồm cúi tìm, viên bi lăn, kéo ghế, mở tủ, nhặt và trao đồ. Những hành động chưa có mẫu dùng bố cục và tư thế tĩnh. Các đồ vật chuyển động được vẽ riêng để nền tránh vẽ trùng.
 - Web dùng một luồng duy nhất. Gemini chia câu chuyện theo thứ tự, khóa vai nhân vật và trả bố cục từng cảnh. Cloudflare vẽ bối cảnh. Nhân vật, bóng và đạo cụ tương tác được vẽ bằng SVG rồi ghép lên nền.
 - Nếu các cảnh có cùng địa điểm, thời điểm và tỉ lệ khung, web dùng lại nền. Khi API nền báo lỗi, web hiện nguyên nhân và dùng nền SVG để cảnh vẫn có thể đưa vào video.
 - Mở **Chỉnh nhân vật và nền** dưới tranh để đổi biểu cảm, tư thế, vị trí ngang hoặc mô tả nền. **Vẽ lại nhân vật** dùng lại nền đang có. **Đổi nền AI** thay nền của cảnh đó. Khi tạo nền mới gặp lỗi, ảnh đang có được giữ lại.

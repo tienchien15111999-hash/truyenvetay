@@ -3,7 +3,7 @@
 
   const roles = ['MAIN', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'CROWD'];
   const colors = ['#c65f45', '#417e80', '#b08137', '#697da0', '#a16887', '#5a8064', '#896752', '#746794', '#597388'];
-  const poses = ['stand', 'sit', 'kneel', 'hips', 'reach', 'walk'];
+  const poses = ['stand', 'sit', 'kneel', 'hips', 'reach', 'walk', 'bend', 'pull', 'unlock'];
   const faces = ['neutral', 'happy', 'angry', 'sad', 'surprised', 'worried'];
   const edges = [17, 83];
   const clean = (value, limit) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, limit) : '';
@@ -17,8 +17,75 @@
     return /vui vẻ|mỉm cười|cười|\bsmiles?\b|\bhappy\b/iu.test(text) ? 'happy' : 'neutral';
   }
 
+  const hairOptions = ['swept', 'short', 'long', 'curly', 'bald'];
+  const headOptions = ['round', 'long', 'square'];
+  const hairColors = { blonde: '#d9ab57', gray: '#9d938d', dark: '#382c29', brown: '#73513d', red: '#a05d40' };
+  const outfits = { suit: '#273549', blue: '#496f91', red: '#ad5546', green: '#527b5f', yellow: '#cc9947', pink: '#ac7087', purple: '#786893', brown: '#83644e' };
+  function profile(info = {}, role = 'MAIN') {
+    const name = String(info.nm || role), visual = String(info.visual || '');
+    const i = [...name].reduce((n, char) => (n * 31 + char.codePointAt(0)) >>> 0, 0);
+    const trump = /donald trump|^trump$/i.test(name);
+    const sample = info.profile || {};
+    const hair = (hairOptions.includes(sample.hair) && sample.hair) || (trump ? 'swept' :
+      /bald|hói/i.test(visual) ? 'bald' : /long hair|tóc dài/i.test(visual) ? 'long' :
+      /curly|tóc xoăn/i.test(visual) ? 'curly' : hairOptions[i % 4]);
+    const hairColor = Object.hasOwn(hairColors, sample.hairColor) ? sample.hairColor :
+      trump || /blond|tóc vàng/i.test(visual) ? 'blonde' : /gray hair|grey hair|white hair|tóc bạc/i.test(visual) ? 'gray' : 'dark';
+    const head = headOptions.includes(sample.head) ? sample.head : trump ? 'square' : headOptions[i % headOptions.length];
+    const child = /\bbé\b|cậu bé|cô bé|child|young boy|young girl|little boy|little girl|^bé /iu.test(name + ' ' + visual) ||
+      /\b(child|kid|boy|girl)\b|trẻ em/iu.test(visual);
+    const suit = trump || /\bsuit\b|vest/i.test(visual);
+    const cloth = suit ? 'suit' : Object.keys(outfits).slice(1).find(color => new RegExp('\\b' + color + '\\s+(?:shirt|hoodie|dress|jacket|coat|sweater|blouse)', 'i').test(visual));
+    return { hair, hairColor, head, child, suit, cloth,
+      glasses: typeof sample.glasses === 'boolean' ? sample.glasses : /đeo kính|glasses/i.test(visual),
+      beard: typeof sample.beard === 'boolean' ? sample.beard : /\bbeard\b|có râu/iu.test(visual),
+      warm: trump || /tan skin|warm skin|da ngăm/i.test(visual) };
+  }
+
+  const actionRules = [
+    ['bendSearch', /(?:cúi(?: xuống)? (?:nhìn|tìm)|nhìn dưới gầm|cúi người|bends? (?:down|to look)|looks? under)/iu],
+    ['rollMarble', /(?:viên bi[^.!?]{0,75}(?:lăn|chui)|(?:lăn|thả) viên bi|marble[^.!?]{0,50}rolls?)/iu],
+    ['pullBench', /(?:kéo (?:cái |chiếc )?(?:ghế|băng ghế)|pulls? (?:the |a )?(?:bench|seat))/iu],
+    ['openCabinet', /(?:mở (?:cửa )?tủ|(?:opens?|unlocks?) (?:the |a )?(?:glass )?cabinet)/iu],
+    ['handOver', /(?:(?:trao|đưa|chuyền) [^.!?]{1,50} cho |hands? [^.!?]{1,50} to )/iu],
+    ['pickUp', /(?:nhặt (?:lấy )?(?:chiếc |cái )?|picks? up )/iu]
+  ];
+  const actionProps = { bendSearch: ['counter','marble'], rollMarble: ['bench','marble'], pullBench: ['bench','key','blocks'],
+    openCabinet: ['cabinet','key','gift'], handOver: [], pickUp: [] };
+  function actionPlan(scene, actors) {
+    const text = String(scene.text || ''), brief = String(scene.image || ''), raw = scene.composition?.action;
+    const matches = actionRules.map(([id, pattern]) => {
+      const match = pattern.exec(text);
+      return { id, match: match && !/(?:chưa|không|đừng|định|muốn|sắp)\s+(?:[\p{L}]+\s+){0,2}$/iu.test(text.slice(0, match.index)) ? match : null };
+    }).filter(rule => rule.match).sort((a, b) => a.match.index - b.match.index);
+    const selected = matches.find(rule => rule.id === raw?.id) || matches[0];
+    if (!selected) return null;
+    const id = selected.id;
+    const eligible = id !== 'rollMarble' && !actors.length;
+    if (eligible) return null;
+    const roleMatch = brief.split('\n')[0].match(/\b(?:MAIN|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\b/)?.[0];
+    const actor = actors.find(a => a.role === raw?.actor) || actors.find(a => a.role === roleMatch) || actors[0];
+    const target = actors.find(a => a.role === raw?.target && a !== actor) || actors.find(a => a !== actor);
+    if (id === 'handOver' && !target) return null;
+    const cue = clean(raw?.cue, 80);
+    const start = text.indexOf(cue);
+    return { id, actor: actor?.role || '', target: target?.role || '', item: inferProp(selected.match[0]),
+      at: Math.max(0.08, Math.min(0.8, (cue && start >= 0 ? start : selected.match.index) / Math.max(text.length, 1))),
+      props: actionProps[id].filter(type => {
+        const detail = text + ' ' + brief;
+        if (type === 'marble' && id === 'bendSearch') return /viên bi|marble/iu.test(detail);
+        if (type === 'bench' && id === 'rollMarble') return /gầm ghế|ghế dài|bench/iu.test(detail);
+        if (type === 'counter') return /dưới quầy|gầm quầy|counter/iu.test(detail);
+        if (type === 'blocks') return /khối gỗ|xếp hình|blocks/iu.test(detail);
+        if (type === 'key') return /chìa khóa|\bkey\b/iu.test(detail);
+        if (type === 'gift') return /hộp quà|món quà|\bgift\b/iu.test(detail);
+        return true;
+      }) };
+  }
+
   function inferProp(text) {
     const tags = [
+      ['marble', /viên bi|\bmarble\b/iu], ['gift', /hộp quà|món quà|\bgift\b/iu],
       ['blocks', /xếp hình|khối gỗ|toy blocks|building blocks|\bblocks\b/iu],
       ['key', /chìa khóa|\bkeys?\b/iu], ['phone', /điện thoại|\bphone\b/iu],
       ['cup', /cái cốc|cốc nước|tách trà|\bcup\b|\bmug\b/iu], ['book', /quyển sách|cuốn sách|\bbook\b/iu],
@@ -46,10 +113,11 @@
       const x = chosen.length === 1 ? 50 : 21 + index * 58 / (chosen.length - 1);
       const personCue = chosen.length === 1 || index === 0 ? narration + ' ' + brief.split('\n')[0] : '';
       const inferredPose = /chống hông|hands on hips/iu.test(personCue) ? 'hips' : /ngồi|\bsits?\b/iu.test(personCue) ? 'sit' : /đi bộ|\bwalks?\b/iu.test(personCue) ? 'walk' : 'stand';
-      const defaultSize = size * (chosen.length > 3 ? 0.67 : chosen.length === 3 ? 0.84 : 1);
+      const childScale = profile(cast[role], role).child ? 0.66 : 1;
+      const defaultSize = size * (chosen.length > 3 ? 0.67 : chosen.length === 3 ? 0.84 : 1) * childScale;
       return {
         role, x: bounded(actor.x, x, ...edges), floor: bounded(actor.floor, chosen.length === 1 ? 84 : 81 + 5 * (index % 2), 70, 91),
-        scale: bounded(actor.scale, defaultSize, 0.48, chosen.length > 3 ? 0.88 : 1.28),
+        scale: bounded(actor.scale, defaultSize, 0.48, Math.min(chosen.length > 3 ? 0.88 : 1.28, childScale < 1 ? 0.82 : 1.28)),
         facing: ['left', 'right'].includes(actor.facing) ? actor.facing : x > 50 ? 'left' : 'right',
         face: faces.includes(actor.face) ? actor.face : chooseFace(personCue),
         pose: poses.includes(actor.pose) ? actor.pose : inferredPose
@@ -68,65 +136,144 @@
       props.push({ type: guessedProp, hand: '', x: 53, floor: 88, scale: actors.length ? 0.8 : 1.65 });
     }
     return {
-      actors, props, place: clean(raw.place, 64).toLowerCase(), background: clean(raw.background, 300),
+      actors, props, action: actionPlan(scene, actors), place: clean(raw.place, 64).toLowerCase(), background: clean(raw.background, 300),
       light: ['day', 'evening', 'night'].includes(raw.light) ? raw.light : ''
     };
   }
 
-  function foreground(layout, width, height, drawProp, cast) {
+  function staged(layout, phase) {
+    const action = layout.action;
+    if (!action) return layout;
+    const { id, actor, target } = action;
+    const picked = () => {
+      if (!action.item) return props.find(p => p.hand === actor);
+      return props.find(p => p.type === action.item) || { type: action.item, scale: 0.55 };
+    };
+    const left = layout.actors.find(a => a.role === actor);
+    const right = layout.actors.find(a => a.role === target);
+    const shift = (from, to) => from + (to - from) * phase;
+    let props = layout.props.filter(p => !action.props.includes(p.type));
+    let actors = layout.actors.map(a => ({ ...a }));
+    const add = (type, x, floor, scale, effect, alpha) => {
+      if (action.props.includes(type)) props.push({ type, x, floor, scale, effect, alpha });
+    };
+    const placeActor = (role, changes) => { const a = actors.find(item => item.role === role); if (a) Object.assign(a, changes); };
+    if (id === 'bendSearch') {
+      placeActor(actor, { pose: 'bend', bend: phase, x: 29, facing: 'right' });
+      add('counter', 65, 88, 1.26);
+      add('marble', 51, 89, 0.8);
+    } else if (id === 'rollMarble') {
+      actors = [];
+      add('bench', 72, 87, 1.65);
+      add('marble', shift(22, action.props.includes('bench') ? 72 : 85), shift(88, 85.6), 1 + 0.2 * phase);
+    } else if (id === 'pullBench') {
+      const bench = shift(55, 35);
+      placeActor(actor, { x: shift(23, 17), pose: 'pull', facing: 'right', aim: { x: bench, offset: -74, floor: 89, height: 57 } });
+      placeActor(target, { x: shift(86, 67), pose: 'pull', facing: 'left', aim: { x: bench, offset: 74, floor: 89, height: 57 } });
+      add('key', 55, 86, 0.86, 0, Math.max(0, phase * 2 - 0.55));
+      if (action.props.includes('blocks')) add('blocks', 61, 91, 0.44);
+      add('bench', shift(55, 35), 89, 1.1);
+    } else if (id === 'openCabinet') {
+      placeActor(actor, { x: 83, pose: 'unlock', facing: 'left', aim: { x: 56, offset: (38 - 77 * phase) * 1.18, floor: 89, height: (79 - 6 * phase) * 1.18 } });
+      add('cabinet', 56, 89, 1.18, { phase, gift: action.props.includes('gift') });
+      if (action.props.includes('key')) props.push({ type: 'key', hand: actor, x: 0, floor: 0, scale: 0.36 });
+    } else if (id === 'handOver' && left && right) {
+      const item = picked();
+      if (item) {
+        props = props.filter(p => p !== item && p.type !== item.type);
+        placeActor(actor, { pose: 'reach', facing: left.x < right.x ? 'right' : 'left' });
+        placeActor(target, { pose: 'reach', facing: left.x < right.x ? 'left' : 'right' });
+        props.push({ ...item, hand: '', x: shift(0.66 * left.x + 0.34 * right.x, 0.34 * left.x + 0.66 * right.x),
+          floor: shift(left.floor - 13, right.floor - 13), scale: Math.min(item.scale, 0.62) });
+      }
+    } else if (id === 'pickUp' && left) {
+      const item = picked();
+      if (item) {
+        placeActor(actor, { pose: 'bend', bend: Math.sin(Math.PI * phase) });
+        props = props.filter(p => p !== item && p.type !== item.type);
+        props.push({ ...item, hand: '', x: left.x + (left.facing === 'left' ? -8 : 8),
+          floor: shift(left.floor, left.floor - 12), scale: Math.min(item.scale, 0.6) });
+      }
+    }
+    return { ...layout, actors, props };
+  }
+
+  function foreground(layout, width, height, drawProp, cast, phase = 0.65) {
+    layout = staged(layout, phase);
     const unit = Math.min(width / (height > width ? 390 : 640), height / 600);
     const stageWidth = width / unit;
     const y = a => a.floor * height / (100 * unit);
     const x = a => a.x * stageWidth / 100;
-    const propAt = (prop, a, scale = 1) => drawProp(prop.type, a ? x(a) + (a.facing === 'left' ? -1 : 1) * 42 * scale : x(prop),
-      a ? y(a) - (a.pose === 'sit' || a.pose === 'kneel' ? 74 : 133) * scale : y(prop), prop.scale, stageWidth);
-    const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor, svg: propAt(p) }));
+    const propAt = (prop, a, scale = 1) => drawProp(prop.type,
+      a?.aim ? x(a.aim) + a.aim.offset : a ? x(a) + (a.facing === 'left' ? -1 : 1) * 42 * scale : x(prop),
+      a?.aim ? y(a.aim) - a.aim.height + 2 : a ? y(a) - (a.pose === 'sit' || a.pose === 'kneel' ? 74 : 133) * scale : y(prop),
+      prop.scale, stageWidth, prop.effect);
+    const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor,
+      svg: Number.isFinite(p.alpha) ? `<g opacity="${Math.min(1, p.alpha)}">${propAt(p)}</g>` : propAt(p) }));
     for (const actor of layout.actors) {
-      const color = colors[roles.indexOf(actor.role)] || colors.at(-1);
+      const faceProfile = profile(cast[actor.role], actor.role);
+      const color = outfits[faceProfile.cloth] || colors[roles.indexOf(actor.role)] || colors.at(-1);
       const dir = actor.facing === 'left' ? -1 : 1;
       const scale = actor.scale * (layout.actors.length > 3 && height > width ? 0.76 : 1);
       const held = layout.props.filter(p => p.hand === actor.role);
-      const info = cast[actor.role] || {};
       const seated = actor.pose === 'sit' || actor.pose === 'kneel';
       const body = seated ? -54 : -98;
-      const top = seated ? -111 : -181;
+      const bending = actor.pose === 'bend' ? Math.max(0.15, actor.bend ?? 0.8) : 0;
+      const top = seated ? -111 : -181 + bending * 61;
+      const shoulder = bending * 68;
       const legs = actor.pose === 'kneel' ? 'M0 -54 Q35 -59 47 -31 Q37 -10 16 -2 H-14 M0 -54 Q-25 -40 -24 -14 L-6 -4'
         : seated ? 'M0 -54 Q28 -60 48 -45 L48 -4 H63 M0 -54 L-30 -29 L-20 -5 H-5'
         : actor.pose === 'walk' ? 'M0 -98 L-29 -51 L-58 -5 H-37 M0 -98 L38 -53 L53 -5 H71'
         : 'M0 -98 L-25 -47 L-32 -4 H-51 M0 -98 L24 -47 L38 -4 H57';
-      const arm = actor.pose === 'hips' && !held.length ? `M0 ${top} L-52 ${top + 49} L-14 ${body - 4} M0 ${top} L51 ${top + 48} L17 ${body - 2}`
-        : held.length || actor.pose === 'reach' ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q25 ${top + 38} 42 ${seated ? -81 : -140}`
+      const aim = actor.aim && [(x(actor.aim) + actor.aim.offset - x(actor)) / (scale * dir), (y(actor.aim) - actor.aim.height - y(actor)) / scale];
+      const arm = aim ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q${aim[0] * 0.43} ${Math.min(top + 55, aim[1] - 14)} ${aim[0]} ${aim[1]}`
+        : actor.pose === 'hips' && !held.length ? `M0 ${top} L-52 ${top + 49} L-14 ${body - 4} M0 ${top} L51 ${top + 48} L17 ${body - 2}`
+        : held.length || ['reach', 'pull', 'unlock'].includes(actor.pose) ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q25 ${top + 38} 42 ${seated ? -81 : -140}`
         : `M0 ${top} Q-35 ${top + 35} -33 ${body - 8} M0 ${top} Q32 ${top + 29} 34 ${body - 5}`;
       const mouth = { neutral: 'M-6 20 H14', happy: 'M-10 15 Q5 40 23 15', angry: 'M-13 29 Q5 7 23 26',
         sad: 'M-10 27 Q6 11 21 27', surprised: 'M2 19 C2 7 15 7 15 19 C15 32 2 32 2 19Z', worried: 'M-9 23 Q6 12 21 24' }[actor.face];
       const brows = actor.face === 'angry' ? '<path d="M-23 -14l13 8m20-1 15-9"/>' :
         actor.face === 'sad' || actor.face === 'worried' ? '<path d="M-24 -9l13-7m19 1 16 7"/>' : '';
       const anger = actor.face === 'angry' ? '<path d="M-55 -26l-9-8m13 0-3-12m9 9 4-8" stroke="#a74738" stroke-width="3.2"/>' : '';
-      const glasses = /đeo kính|glasses/i.test(info.visual || '') ? '<path d="M-31 -5h19v13h-19z M9-5h19v13H9z M-12 0H9" stroke-width="2.7"/>' : '';
+      const glasses = faceProfile.glasses ? '<path d="M-31 -5h19v13h-19z M9-5h19v13H9z M-12 0H9" stroke-width="2.7"/>' : '';
+      const hairPath = {
+        swept: 'M-45 -16 Q-54 -49 -25 -51 Q-5 -63 28 -46 Q54 -47 50 -30 Q40 -17 24 -22 L36 -35 Q23 -34 14 -20 Q17 -31 6 -28 L-18 -11 L-19 -26 Q-29 -19 -43 -16Z',
+        short: 'M-45 -14 Q-48 -42 -27 -47 Q-6 -54 19 -48 Q41 -52 47 -20 L37 -14 L28 -27 L16 -20 L8 -28 L-5 -19 L-16 -27 L-35 -12Z',
+        long: 'M-48 17 Q-64 -21 -37 -43 Q-5 -62 26 -46 Q56 -43 53 18 L48 42 L30 41 Q42 20 34 -10 L10 -30 Q-6 -13 -35 -11 L-36 37 L-51 42Z',
+        curly: 'M-47 -10 Q-60 -21 -45 -34 Q-42 -52 -24 -46 Q-8 -61 7 -49 Q25 -61 32 -44 Q50 -48 51 -29 Q56 -16 40 -13 L26 -27 Q11 -16 2 -26 Q-12 -15 -23 -25Z',
+        bald: ''
+      }[faceProfile.hair];
+      const head = faceProfile.head === 'square' ? '<path d="M-44 -18Q-41 -44 0 -45Q43 -44 46 -18L42 20Q39 41 17 44H-17Q-43 40-44 20Z"/>' :
+        faceProfile.head === 'long' ? '<ellipse rx="42" ry="48"/>' : '<ellipse rx="47" ry="44"/>';
+      const hair = hairPath ? `<path d="${hairPath}" fill="${hairColors[faceProfile.hairColor]}" stroke-width="4"/>` : '';
+      const beard = faceProfile.beard ? '<path d="M-29 22 Q0 52 29 22 Q24 45 0 47 Q-24 44 -29 22Z" fill="#594238" stroke-width="2.8"/>' : '';
+      const suit = faceProfile.suit ? `<g stroke-width="3"><path d="M-28 -3 L-21 58H23L28 -3Z" fill="${color}"/><path d="M-12 -3 L0 38L12 -3Z" fill="#fff6e6"/><path d="M-4 5h8l2 27-6 8-6-8Z" fill="#b1483d"/></g>` : '';
       const scarf = '<path d="M-15 -3 Q0 4 15 -3 L14 7 Q1 14 -12 7Z M9 8L20 24 29 20 17 3Z" fill="' + color + '" stroke-width="3"/>';
       const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity=".21"/>
         <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale})" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-          <path d="${legs} M0 ${body} L0 ${top} ${arm}"/>
-          <g transform="translate(0 ${top - 40})">
-            <ellipse rx="47" ry="44" fill="#fff6e6" stroke-width="6.5"/>
+          <path d="${legs} M0 ${body} L${shoulder} ${top} ${shoulder ? '' : arm}"/>
+          ${shoulder ? `<path d="M${shoulder} ${top} q30 15 33 52 M${shoulder} ${top} Q25 -83 10 -76"/>` : ''}
+          <g transform="translate(${shoulder} ${top - 40}) rotate(${bending * 21})">
+            <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
             <circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
-          </g><g transform="translate(0 ${top})">${scarf}</g>
+          </g><g transform="translate(${shoulder} ${top})">${suit || scarf}</g>
         </g>${held.map(prop => propAt(prop, actor, scale)).join('')}`;
       layers.push({ floor: actor.floor, svg: drawing });
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g transform="scale(${unit})">${layers.sort((a, b) => a.floor - b.floor).map(layer => layer.svg).join('')}</g></svg>`;
   }
 
-  function backgroundPrompt(aspect, description, light, objectBrief) {
+  function backgroundPrompt(aspect, description, light, objectBrief, excluded = []) {
     return [
       `A single ${aspect} illustrated story background, edge to edge. No people, faces, figures, silhouettes, lettering, numbers, or watermark.`,
       description, light && `Time and lighting: ${light}.`,
       'Hand-painted 2D picture-book environment with refined dark warm-brown outlines, softly textured surfaces, balanced terracotta, muted teal and warm neutral colors. Use natural color accents appropriate to the setting.',
       'Show environmental depth with coherent eye-level perspective. Keep the lower 40 percent an open ground plane for separately drawn characters. Put furniture and other fixed scenery to the sides and rear. Keep upper left relatively quiet.',
+      excluded.length && `Leave these separately illustrated items out of the background: ${excluded.join(', ')}.`,
       objectBrief && `This scene centers on a visible physical detail of the setting: ${objectBrief}`
     ].filter(Boolean).join(' ');
   }
 
-  globalThis.SceneSvg = { plan, foreground, backgroundPrompt, faces, poses };
+  globalThis.SceneSvg = { plan, foreground, backgroundPrompt, profile, hairOptions, headOptions, faces, poses };
 })();
