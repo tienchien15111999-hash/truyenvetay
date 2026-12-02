@@ -195,26 +195,12 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
   </div>
   <div id="srcRw" class="srcbox" hidden>
     <label class="chk"><input type="checkbox" id="rewriteOn" checked> Viết lại thành truyện của tôi (không giữ nguyên câu chữ gốc)</label>
-    <p class="hint">Chép xong, văn bản hiện ở ô bên dưới để bạn sửa, độ dài video tự đặt bằng độ dài bản gốc. Chép lời từ link hoặc tệp cần key Gemini; tiếng Trung được dịch sang tiếng Việt. Nên dùng nội dung của bạn hoặc được phép sử dụng.</p>
+    <p class="hint">Chép xong, văn bản hiện ở ô bên dưới để bạn sửa, video chia theo các diễn biến trong lời kể. Chép lời từ link hoặc tệp cần key Gemini; tiếng Trung được dịch sang tiếng Việt. Nên dùng nội dung của bạn hoặc được phép sử dụng.</p>
   </div>
   <label id="ideaLbl">Câu chuyện hoặc ý tưởng</label>
   <textarea id="idea" placeholder="Ví dụ: Chuyện cậu bé nghèo nhặt được chiếc ví đầy tiền và quyết định đi tìm người đánh rơi để trả lại..."></textarea>
-  <label class="chk" id="keepNarrationRow"><input type="checkbox" id="keepNarration" onchange="saveSet()">Giữ nguyên văn lời kể đã nhập</label>
+  <label class="chk" id="keepNarrationRow"><input type="checkbox" id="keepNarration" checked onchange="saveSet()">Giữ nguyên văn lời kể đã nhập</label>
   <div class="row">
-    <div>
-      <label id="minLbl">Độ dài video</label>
-      <select id="min">
-        <option value="1">1 phút (chạy thử)</option>
-        <option value="2">2 phút</option>
-        <option value="3">3 phút</option>
-        <option value="4" selected>4 phút</option>
-        <option value="5">5 phút</option>
-        <option value="10">10 phút</option>
-        <option value="15">15 phút</option>
-        <option value="20">20 phút</option>
-        <option value="25">25 phút</option>
-      </select>
-    </div>
     <div>
       <label>Khung hình</label>
       <select id="fmt" onchange="saveSet()">
@@ -222,12 +208,8 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
         <option value="v">Dọc 9:16 (TikTok, Reels, Shorts)</option>
       </select>
     </div>
-    <div>
-      <label>Số tranh (để trống = tự động)</label>
-      <input id="nimg" type="number" min="1" max="200" placeholder="Tự động" onchange="saveSet()">
-    </div>
   </div>
-  <p class="hint" id="nimgHint"></p>
+  <p class="hint">Tranh được chia theo diễn biến. Thời lượng tính từ lời đọc, hoặc ước lượng theo lời kể nếu tắt giọng.</p>
   <label class="chk"><input type="checkbox" id="sub" checked>Hiện phụ đề tiếng Việt</label>
   <select id="vmode" hidden><option value="hand">hand</option></select>
   <input type="hidden" id="isrc" value="hybrid">
@@ -352,7 +334,7 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 "use strict";var Mp4Muxer=(()=>{var e=Object.defineProperty,t=Object.getOwnPropertyDescriptor,i=Object.getOwnPropertyNames,s=Object.prototype.hasOwnProperty,a=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},r=(e,t,i)=>(a(e,t,"read from private field"),i?i.call(e):t.get(e)),n=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},o=(e,t,i,s)=>(a(e,t,"write to private field"),s?s.call(e,i):t.set(e,i),i),h=(e,t,i)=>(a(e,t,"access private method"),i),l={};((t,i)=>{for(var s in i)e(t,s,{get:i[s],enumerable:!0})})(l,{ArrayBufferTarget:()=>Me,FileSystemWritableFileStreamTarget:()=>Oe,Muxer:()=>It,StreamTarget:()=>We});var d,f,u,m,p,c,w,g,b=new Uint8Array(8),y=new DataView(b.buffer),k=e=>[(e%256+256)%256],T=e=>(y.setUint16(0,e,!1),[b[0],b[1]]),C=e=>(y.setUint32(0,e,!1),[b[1],b[2],b[3]]),v=e=>(y.setUint32(0,e,!1),[b[0],b[1],b[2],b[3]]),S=e=>(y.setUint32(0,Math.floor(e/2**32),!1),y.setUint32(4,e,!1),[b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]),x=e=>(y.setInt16(0,256*e,!1),[b[0],b[1]]),z=e=>(y.setInt32(0,65536*e,!1),[b[0],b[1],b[2],b[3]]),E=e=>(y.setInt32(0,2**30*e,!1),[b[0],b[1],b[2],b[3]]),A=(e,t=!1)=>{let i=Array(e.length).fill(null).map((t,i)=>e.charCodeAt(i));return t&&i.push(0),i},M=e=>e&&e[e.length-1],W=e=>{let t;for(let i of e)(!t||i.presentationTimestamp>t.presentationTimestamp)&&(t=i);return t},O=(e,t,i=!0)=>{let s=e*t;return i?Math.round(s):s},B=e=>{let t=e*(Math.PI/180),i=Math.cos(t),s=Math.sin(t);return[i,s,0,-s,i,0,0,0,1]},U=B(0),j=e=>[z(e[0]),z(e[1]),E(e[2]),z(e[3]),z(e[4]),E(e[5]),z(e[6]),z(e[7]),E(e[8])],D=e=>e?"object"!=typeof e?e:Array.isArray(e)?e.map(D):Object.fromEntries(Object.entries(e).map(([e,t])=>[e,D(t)])):e,R=e=>e>=0&&e<2**32,I=(e,t,i)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:i}),N=(e,t,i,s,a)=>I(e,[k(t),C(i),s??[]],a),V=e=>({type:"mdat",largeSize:e}),L=(e,t,i=!1)=>I("moov",null,[F(t,e),...e.map(e=>$(e,t)),i?me(e):null]),F=(e,t)=>{let i=O(Math.max(0,...t.filter(e=>e.samples.length>0).map(e=>{const t=W(e.samples);return t.presentationTimestamp+t.duration})),Ut),s=Math.max(...t.map(e=>e.id))+1,a=!R(e)||!R(i),r=a?S:v;return N("mvhd",+a,0,[r(e),r(e),v(Ut),r(i),z(1),x(1),Array(10).fill(0),j(U),Array(24).fill(0),v(s)])},$=(e,t)=>I("trak",null,[P(e,t),H(e,t)]),P=(e,t)=>{let i,s=W(e.samples),a=O(s?s.presentationTimestamp+s.duration:0,Ut),r=!R(t)||!R(a),n=r?S:v;return i="video"===e.info.type?"number"==typeof e.info.rotation?B(e.info.rotation):e.info.rotation:U,N("tkhd",+r,3,[n(t),n(t),v(e.id),v(0),n(a),Array(8).fill(0),T(0),T(0),x("audio"===e.info.type?1:0),T(0),j(i),z("video"===e.info.type?e.info.width:0),z("video"===e.info.type?e.info.height:0)])},H=(e,t)=>I("mdia",null,[_(e,t),q("video"===e.info.type?"vide":"soun"),G(e)]),_=(e,t)=>{let i=W(e.samples),s=O(i?i.presentationTimestamp+i.duration:0,e.timescale),a=!R(t)||!R(s),r=a?S:v;return N("mdhd",+a,0,[r(t),r(t),v(e.timescale),r(s),T(21956),T(0)])},q=e=>N("hdlr",0,0,[A("mhlr"),A(e),v(0),v(0),v(0),A("mp4-muxer-hdlr",!0)]),G=e=>I("minf",null,["video"===e.info.type?J():K(),Q(),Z(e)]),J=()=>N("vmhd",0,1,[T(0),T(0),T(0),T(0)]),K=()=>N("smhd",0,0,[T(0),T(0)]),Q=()=>I("dinf",null,[X()]),X=()=>N("dref",0,0,[v(1)],[Y()]),Y=()=>N("url ",0,1),Z=e=>{const t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some(e=>0!==e.sampleCompositionTimeOffset);return I("stbl",null,[ee(e),oe(e),he(e),le(e),de(e),fe(e),t?ue(e):null])},ee=e=>N("stsd",0,0,[v(1)],["video"===e.info.type?te(Se[e.info.codec],e):ne(ze[e.info.codec],e)]),te=(e,t)=>{return I(e,[Array(6).fill(0),T(1),T(0),T(0),Array(12).fill(0),T(t.info.width),T(t.info.height),v(4718592),v(4718592),v(0),T(1),Array(32).fill(0),T(24),(i=65535,y.setInt16(0,i,!1),[b[0],b[1]])],[xe[t.info.codec](t),t.info.decoderConfig.colorSpace?re(t):null]);var i},ie={bt709:1,bt470bg:5,smpte170m:6},se={bt709:1,smpte170m:6,"iec61966-2-1":13},ae={rgb:0,bt709:1,bt470bg:5,smpte170m:6},re=e=>I("colr",[A("nclx"),T(ie[e.info.decoderConfig.colorSpace.primaries]),T(se[e.info.decoderConfig.colorSpace.transfer]),T(ae[e.info.decoderConfig.colorSpace.matrix]),k((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),ne=(e,t)=>I(e,[Array(6).fill(0),T(1),T(0),T(0),v(0),T(t.info.numberOfChannels),T(16),T(0),T(0),z(t.info.sampleRate)],[Ee[t.info.codec](t)]),oe=e=>N("stts",0,0,[v(e.timeToSampleTable.length),e.timeToSampleTable.map(e=>[v(e.sampleCount),v(e.sampleDelta)])]),he=e=>{if(e.samples.every(e=>"key"===e.type))return null;let t=[...e.samples.entries()].filter(([,e])=>"key"===e.type);return N("stss",0,0,[v(t.length),t.map(([e])=>v(e+1))])},le=e=>N("stsc",0,0,[v(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map(e=>[v(e.firstChunk),v(e.samplesPerChunk),v(1)])]),de=e=>N("stsz",0,0,[v(0),v(e.samples.length),e.samples.map(e=>v(e.size))]),fe=e=>e.finalizedChunks.length>0&&M(e.finalizedChunks).offset>=2**32?N("co64",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>S(e.offset))]):N("stco",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>v(e.offset))]),ue=e=>N("ctts",0,0,[v(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map(e=>[v(e.sampleCount),v(e.sampleCompositionTimeOffset)])]),me=e=>I("mvex",null,e.map(pe)),pe=e=>N("trex",0,0,[v(e.id),v(1),v(0),v(0),v(0)]),ce=(e,t)=>I("moof",null,[we(e),...t.map(be)]),we=e=>N("mfhd",0,0,[v(e)]),ge=e=>{let t=0,i=0,s="delta"===e.type;return i|=+s,t|=s?1:2,t<<24|i<<16},be=e=>I("traf",null,[ye(e),ke(e),Te(e)]),ye=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let i=e.currentChunk.samples[1]??e.currentChunk.samples[0],s={duration:i.timescaleUnitsToNextSample,size:i.size,flags:ge(i)};return N("tfhd",0,131128,[v(e.id),v(s.duration),v(s.size),v(s.flags)])},ke=e=>N("tfdt",1,0,[S(O(e.currentChunk.startTimestamp,e.timescale))]),Te=e=>{let t=e.currentChunk.samples.map(e=>e.timescaleUnitsToNextSample),i=e.currentChunk.samples.map(e=>e.size),s=e.currentChunk.samples.map(ge),a=e.currentChunk.samples.map(t=>O(t.presentationTimestamp-t.decodeTimestamp,e.timescale)),r=new Set(t),n=new Set(i),o=new Set(s),h=new Set(a),l=2===o.size&&s[0]!==s[1],d=r.size>1,f=n.size>1,u=!l&&o.size>1,m=h.size>1||[...h].some(e=>0!==e),p=0;return p|=1,p|=4*+l,p|=256*+d,p|=512*+f,p|=1024*+u,p|=2048*+m,N("trun",1,p,[v(e.currentChunk.samples.length),v(e.currentChunk.offset-e.currentChunk.moofOffset||0),l?v(s[0]):[],e.currentChunk.samples.map((e,r)=>{return[d?v(t[r]):[],f?v(i[r]):[],u?v(s[r]):[],m?(n=a[r],y.setInt32(0,n,!1),[b[0],b[1],b[2],b[3]]):[]];var n})])},Ce=(e,t)=>N("tfra",1,0,[v(e.id),v(63),v(e.finalizedChunks.length),e.finalizedChunks.map(i=>[S(O(i.startTimestamp,e.timescale)),S(i.moofOffset),v(t+1),v(1),v(1)])]),ve=()=>N("mfro",0,0,[v(0)]),Se={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},xe={avc:e=>e.info.decoderConfig&&I("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),hevc:e=>e.info.decoderConfig&&I("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),vp9:e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let i=t.codec.split("."),s=Number(i[1]),a=Number(i[2]),r=0+(Number(i[3])<<4)+Number(t.colorSpace.fullRange);return N("vpcC",1,0,[k(s),k(a),k(r),k(2),k(2),k(2),T(0)])},av1:()=>I("av1C",[129,0,0,0])},ze={aac:"mp4a",opus:"Opus"},Ee={aac:e=>{let t=new Uint8Array(e.info.decoderConfig.description);return N("esds",0,0,[v(58753152),k(32+t.byteLength),T(1),k(0),v(75530368),k(18+t.byteLength),k(64),k(21),C(0),v(130071),v(130071),v(92307584),k(t.byteLength),...t,v(109084800),k(1),k(2)])},opus:e=>{let t=3840,i=0;const s=e.info.decoderConfig?.description;if(s){if(s.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");const e=ArrayBuffer.isView(s)?new DataView(s.buffer,s.byteOffset,s.byteLength):new DataView(s);t=e.getUint16(10,!0),i=e.getInt16(14,!0)}return I("dOps",[k(0),k(e.info.numberOfChannels),T(t),v(e.info.sampleRate),x(i),k(0)])}},Ae=(Symbol("isTarget"),class{}),Me=class extends Ae{constructor(){super(...arguments),this.buffer=null}},We=class extends Ae{constructor(e){if(super(),this.options=e,"object"!=typeof e)throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if("function"!=typeof e.onData)throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(void 0!==e.chunked&&"boolean"!=typeof e.chunked)throw new TypeError("options.chunked, when provided, must be a boolean.");if(void 0!==e.chunkSize&&(!Number.isInteger(e.chunkSize)||e.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer.")}},Oe=class extends Ae{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(void 0!==t&&"object"!=typeof t)throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&void 0!==t.chunkSize&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},Be=class{constructor(){this.pos=0,n(this,d,new Uint8Array(8)),n(this,f,new DataView(r(this,d).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){r(this,f).setUint32(0,e,!1),this.write(r(this,d).subarray(0,4))}writeU64(e){r(this,f).setUint32(0,Math.floor(e/2**32),!1),r(this,f).setUint32(4,e,!1),this.write(r(this,d).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)r(this,f).setUint8(t%8,e.charCodeAt(t)),t%8==7&&this.write(r(this,d));e.length%8!=0&&this.write(r(this,d).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let t of e.children)t&&this.writeBox(t);let i=this.pos,s=e.size??i-t;this.seek(t),this.writeBoxHeader(e,s),this.seek(i)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children){return this.measureBoxHeader(e)+e.contents.byteLength}{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let i of e.children)i&&(t+=this.measureBox(i));return t}}};d=new WeakMap,f=new WeakMap;var Ue,je,De=class extends Be{constructor(e){super(),n(this,w),n(this,u,void 0),n(this,m,new ArrayBuffer(65536)),n(this,p,new Uint8Array(r(this,m))),n(this,c,0),o(this,u,e)}write(e){h(this,w,g).call(this,this.pos+e.byteLength),r(this,p).set(e,this.pos),this.pos+=e.byteLength,o(this,c,Math.max(r(this,c),this.pos))}finalize(){h(this,w,g).call(this,this.pos),r(this,u).buffer=r(this,m).slice(0,Math.max(r(this,c),this.pos))}};u=new WeakMap,m=new WeakMap,p=new WeakMap,c=new WeakMap,w=new WeakSet,g=function(e){let t=r(this,m).byteLength;for(;t<e;)t*=2;if(t===r(this,m).byteLength)return;let i=new ArrayBuffer(t),s=new Uint8Array(i);s.set(r(this,p),0),o(this,m,i),o(this,p,s)};var Re=class extends Be{constructor(e){super(),n(this,Ue,void 0),n(this,je,[]),o(this,Ue,e)}write(e){r(this,je).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(0===r(this,je).length)return;let e=[],t=[...r(this,je)].sort((e,t)=>e.start-t.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let s=e[e.length-1],a=t[i];a.start<=s.start+s.size?s.size=Math.max(s.size,a.start+a.data.byteLength-s.start):e.push({start:a.start,size:a.data.byteLength})}for(let t of e){t.data=new Uint8Array(t.size);for(let e of r(this,je))t.start<=e.start&&e.start<t.start+t.size&&t.data.set(e.data,e.start-t.start);r(this,Ue).options.onData?.(t.data,t.start)}r(this,je).length=0}finalize(){}};Ue=new WeakMap,je=new WeakMap;var Ie,Ne,Ve,Le,Fe,$e,Pe,He,_e,qe,Ge,Je=class extends Be{constructor(e){if(super(),n(this,Le),n(this,$e),n(this,He),n(this,qe),n(this,Ie,void 0),n(this,Ne,void 0),n(this,Ve,[]),o(this,Ie,e),o(this,Ne,e.options?.chunkSize??16777216),!Number.isInteger(r(this,Ne))||r(this,Ne)<1024)throw new Error("Invalid StreamTarget options: chunkSize must be an integer not smaller than 1024.")}write(e){h(this,Le,Fe).call(this,e,this.pos),h(this,qe,Ge).call(this),this.pos+=e.byteLength}finalize(){h(this,qe,Ge).call(this,!0)}};Ie=new WeakMap,Ne=new WeakMap,Ve=new WeakMap,Le=new WeakSet,Fe=function(e,t){let i=r(this,Ve).findIndex(e=>e.start<=t&&t<e.start+r(this,Ne));-1===i&&(i=h(this,He,_e).call(this,t));let s=r(this,Ve)[i],a=t-s.start,n=e.subarray(0,Math.min(r(this,Ne)-a,e.byteLength));s.data.set(n,a);let o={start:a,end:a+n.byteLength};if(h(this,$e,Pe).call(this,s,o),0===s.written[0].start&&s.written[0].end===r(this,Ne)&&(s.shouldFlush=!0),r(this,Ve).length>2){for(let e=0;e<r(this,Ve).length-1;e++)r(this,Ve)[e].shouldFlush=!0;h(this,qe,Ge).call(this)}n.byteLength<e.byteLength&&h(this,Le,Fe).call(this,e.subarray(n.byteLength),t+n.byteLength)},$e=new WeakSet,Pe=function(e,t){let i=0,s=e.written.length-1,a=-1;for(;i<=s;){let r=Math.floor(i+(s-i+1)/2);e.written[r].start<=t.start?(i=r+1,a=r):s=r-1}for(e.written.splice(a+1,0,t),(-1===a||e.written[a].end<t.start)&&a++;a<e.written.length-1&&e.written[a].end>=e.written[a+1].start;)e.written[a].end=Math.max(e.written[a].end,e.written[a+1].end),e.written.splice(a+1,1)},He=new WeakSet,_e=function(e){let t={start:Math.floor(e/r(this,Ne))*r(this,Ne),data:new Uint8Array(r(this,Ne)),written:[],shouldFlush:!1};return r(this,Ve).push(t),r(this,Ve).sort((e,t)=>e.start-t.start),r(this,Ve).indexOf(t)},qe=new WeakSet,Ge=function(e=!1){for(let t=0;t<r(this,Ve).length;t++){let i=r(this,Ve)[t];if(i.shouldFlush||e){for(let e of i.written)r(this,Ie).options.onData?.(i.data.subarray(e.start,e.end),i.start+e.start);r(this,Ve).splice(t--,1)}}};var Ke,Qe,Xe,Ye,Ze,et,tt,it,st,at,rt,nt,ot,ht,lt,dt,ft,ut,mt,pt,ct,wt,gt,bt,yt,kt,Tt,Ct,vt,St,xt,zt,Et,At,Mt,Wt,Ot,Bt=class extends Je{constructor(e){super(new We({onData:(t,i)=>e.stream.write({type:"write",data:t,position:i}),chunkSize:e.options?.chunkSize}))}},Ut=1e3,jt=["avc","hevc","vp9","av1"],Dt=["aac","opus"],Rt=["strict","offset","cross-track-offset"],It=class{constructor(e){if(n(this,ot),n(this,lt),n(this,ft),n(this,mt),n(this,ct),n(this,gt),n(this,yt),n(this,Tt),n(this,vt),n(this,xt),n(this,Et),n(this,Mt),n(this,Ke,void 0),n(this,Qe,void 0),n(this,Xe,void 0),n(this,Ye,void 0),n(this,Ze,null),n(this,et,null),n(this,tt,Math.floor(Date.now()/1e3)+2082844800),n(this,it,[]),n(this,st,1),n(this,at,[]),n(this,rt,[]),n(this,nt,!1),h(this,ot,ht).call(this,e),e.video=D(e.video),e.audio=D(e.audio),e.fastStart=D(e.fastStart),this.target=e.target,o(this,Ke,{firstTimestampBehavior:"strict",...e}),e.target instanceof Me)o(this,Qe,new De(e.target));else if(e.target instanceof We)o(this,Qe,e.target.options?.chunked?new Je(e.target):new Re(e.target));else{if(!(e.target instanceof Oe))throw new Error(`Invalid target: ${e.target}`);o(this,Qe,new Bt(e.target))}h(this,mt,pt).call(this),h(this,lt,dt).call(this)}addVideoChunk(e,t,i,s){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&"object"!=typeof t)throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(void 0!==s&&!Number.isFinite(s))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let a=new Uint8Array(e.byteLength);e.copyTo(a),this.addVideoChunkRaw(a,e.type,i??e.timestamp,e.duration,t,s)}addVideoChunkRaw(e,t,i,s,a,n){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(void 0!==n&&!Number.isFinite(n))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(h(this,Mt,Wt).call(this),!r(this,Ke).video)throw new Error("No video track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,Ze).samples.length===r(this,Ke).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedVideoChunks}).`);let o=h(this,gt,bt).call(this,r(this,Ze),e,t,i,s,a,n);if("fragmented"===r(this,Ke).fastStart&&r(this,et)){for(;r(this,rt).length>0&&r(this,rt)[0].decodeTimestamp<=o.decodeTimestamp;){let e=r(this,rt).shift();h(this,yt,kt).call(this,r(this,et),e)}o.decodeTimestamp<=r(this,et).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,Ze),o):r(this,at).push(o)}else h(this,yt,kt).call(this,r(this,Ze),o)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&"object"!=typeof t)throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let s=new Uint8Array(e.byteLength);e.copyTo(s),this.addAudioChunkRaw(s,e.type,i??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,i,s,a){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(h(this,Mt,Wt).call(this),!r(this,Ke).audio)throw new Error("No audio track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,et).samples.length===r(this,Ke).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedAudioChunks}).`);let n=h(this,gt,bt).call(this,r(this,et),e,t,i,s,a);if("fragmented"===r(this,Ke).fastStart&&r(this,Ze)){for(;r(this,at).length>0&&r(this,at)[0].decodeTimestamp<=n.decodeTimestamp;){let e=r(this,at).shift();h(this,yt,kt).call(this,r(this,Ze),e)}n.decodeTimestamp<=r(this,Ze).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,et),n):r(this,rt).push(n)}else h(this,yt,kt).call(this,r(this,et),n)}finalize(){if(r(this,nt))throw new Error("Cannot finalize a muxer more than once.");if("fragmented"===r(this,Ke).fastStart){for(let e of r(this,at))h(this,yt,kt).call(this,r(this,Ze),e);for(let e of r(this,rt))h(this,yt,kt).call(this,r(this,et),e);h(this,xt,zt).call(this,!1)}else r(this,Ze)&&h(this,vt,St).call(this,r(this,Ze)),r(this,et)&&h(this,vt,St).call(this,r(this,et));let e=[r(this,Ze),r(this,et)].filter(Boolean);if("in-memory"===r(this,Ke).fastStart){let t;for(let i=0;i<2;i++){let i=L(e,r(this,tt)),s=r(this,Qe).measureBox(i);t=r(this,Qe).measureBox(r(this,Ye));let a=r(this,Qe).pos+s+t;for(let e of r(this,it)){e.offset=a;for(let{data:i}of e.samples)a+=i.byteLength,t+=i.byteLength}if(a<2**32)break;t>=2**32&&(r(this,Ye).largeSize=!0)}let i=L(e,r(this,tt));r(this,Qe).writeBox(i),r(this,Ye).size=t,r(this,Qe).writeBox(r(this,Ye));for(let e of r(this,it))for(let t of e.samples)r(this,Qe).write(t.data),t.data=null}else if("fragmented"===r(this,Ke).fastStart){let t=r(this,Qe).pos,i=(e=>I("mfra",null,[...e.map(Ce),ve()]))(e);r(this,Qe).writeBox(i);let s=r(this,Qe).pos-t;r(this,Qe).seek(r(this,Qe).pos-4),r(this,Qe).writeU32(s)}else{let t=r(this,Qe).offsets.get(r(this,Ye)),i=r(this,Qe).pos-t;r(this,Ye).size=i,r(this,Ye).largeSize=i>=2**32,r(this,Qe).patchBox(r(this,Ye));let s=L(e,r(this,tt));if("object"==typeof r(this,Ke).fastStart){r(this,Qe).seek(r(this,Xe)),r(this,Qe).writeBox(s);let e=t-r(this,Qe).pos;r(this,Qe).writeBox({type:"free",size:e})}else r(this,Qe).writeBox(s)}h(this,Et,At).call(this),r(this,Qe).finalize(),o(this,nt,!0)}};return Ke=new WeakMap,Qe=new WeakMap,Xe=new WeakMap,Ye=new WeakMap,Ze=new WeakMap,et=new WeakMap,tt=new WeakMap,it=new WeakMap,st=new WeakMap,at=new WeakMap,rt=new WeakMap,nt=new WeakMap,ot=new WeakSet,ht=function(e){if("object"!=typeof e)throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Ae))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!jt.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);const t=e.video.rotation;if("number"==typeof t&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(9!==t.length||t.some(e=>"number"!=typeof e)))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(void 0!==e.video.frameRate&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!Dt.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!Rt.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if("object"==typeof e.fastStart){if(e.video){if(void 0===e.fastStart.expectedVideoChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(void 0===e.fastStart.expectedAudioChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.")},lt=new WeakSet,dt=function(){var e;if(r(this,Qe).writeBox((e={holdsAvc:"avc"===r(this,Ke).video?.codec,fragmented:"fragmented"===r(this,Ke).fastStart}).fragmented?I("ftyp",[A("iso5"),v(512),A("iso5"),A("iso6"),A("mp41")]):I("ftyp",[A("isom"),v(512),A("isom"),e.holdsAvc?A("avc1"):[],A("mp41")])),o(this,Xe,r(this,Qe).pos),"in-memory"===r(this,Ke).fastStart)o(this,Ye,V(!1));else if("fragmented"===r(this,Ke).fastStart);else{if("object"==typeof r(this,Ke).fastStart){let e=h(this,ft,ut).call(this);r(this,Qe).seek(r(this,Qe).pos+e)}o(this,Ye,V(!0)),r(this,Qe).writeBox(r(this,Ye))}h(this,Et,At).call(this)},ft=new WeakSet,ut=function(){if("object"!=typeof r(this,Ke).fastStart)return;let e=0,t=[r(this,Ke).fastStart.expectedVideoChunks,r(this,Ke).fastStart.expectedAudioChunks];for(let i of t)i&&(e+=8*Math.ceil(2/3*i),e+=4*i,e+=12*Math.ceil(2/3*i),e+=4*i,e+=8*i);return e+=4096,e},mt=new WeakSet,pt=function(){if(r(this,Ke).video&&o(this,Ze,{id:1,info:{type:"video",codec:r(this,Ke).video.codec,width:r(this,Ke).video.width,height:r(this,Ke).video.height,rotation:r(this,Ke).video.rotation??0,decoderConfig:null},timescale:r(this,Ke).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),r(this,Ke).audio&&(o(this,et,{id:r(this,Ke).video?2:1,info:{type:"audio",codec:r(this,Ke).audio.codec,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate,decoderConfig:null},timescale:r(this,Ke).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),"aac"===r(this,Ke).audio.codec)){let e=h(this,ct,wt).call(this,2,r(this,Ke).audio.sampleRate,r(this,Ke).audio.numberOfChannels);r(this,et).info.decoderConfig={codec:r(this,Ke).audio.codec,description:e,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate}}},ct=new WeakSet,wt=function(e,t,i){let s=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),a=i,r="";r+=e.toString(2).padStart(5,"0"),r+=s.toString(2).padStart(4,"0"),15===s&&(r+=t.toString(2).padStart(24,"0")),r+=a.toString(2).padStart(4,"0");let n=8*Math.ceil(r.length/8);r=r.padEnd(n,"0");let o=new Uint8Array(r.length/8);for(let e=0;e<r.length;e+=8)o[e/8]=parseInt(r.slice(e,e+8),2);return o},gt=new WeakSet,bt=function(e,t,i,s,a,r,n){let o=s/1e6,l=(s-(n??0))/1e6,d=a/1e6,f=h(this,Tt,Ct).call(this,o,l,e);return o=f.presentationTimestamp,l=f.decodeTimestamp,r?.decoderConfig&&(null===e.info.decoderConfig?e.info.decoderConfig=r.decoderConfig:Object.assign(e.info.decoderConfig,r.decoderConfig)),{presentationTimestamp:o,decodeTimestamp:l,duration:d,data:t,size:t.byteLength,type:i,timescaleUnitsToNextSample:O(d,e.timescale)}},yt=new WeakSet,kt=function(e,t){"fragmented"!==r(this,Ke).fastStart&&e.samples.push(t);const i=O(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(null!==e.lastTimescaleUnits){let s=O(t.decodeTimestamp,e.timescale,!1),a=Math.round(s-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=a,e.lastSample.timescaleUnitsToNextSample=a,"fragmented"!==r(this,Ke).fastStart){let t=M(e.timeToSampleTable);1===t.sampleCount?(t.sampleDelta=a,t.sampleCount++):t.sampleDelta===a?t.sampleCount++:(t.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:a}));const s=M(e.compositionTimeOffsetTable);s.sampleCompositionTimeOffset===i?s.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i})}}else e.lastTimescaleUnits=0,"fragmented"!==r(this,Ke).fastStart&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:O(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i}));e.lastSample=t;let s=!1;if(e.currentChunk){let i=t.presentationTimestamp-e.currentChunk.startTimestamp;if("fragmented"===r(this,Ke).fastStart){e===(r(this,Ze)??r(this,et))&&"key"===t.type&&i>=1&&(s=!0,h(this,xt,zt).call(this))}else s=i>=.5}else s=!0;s&&(e.currentChunk&&h(this,vt,St).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)},Tt=new WeakSet,Ct=function(e,t,i){const s="strict"===r(this,Ke).firstTimestampBehavior,a=-1===i.lastDecodeTimestamp;if(s&&a&&0!==t)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.\n\nIf you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.\n`);if("offset"===r(this,Ke).firstTimestampBehavior||"cross-track-offset"===r(this,Ke).firstTimestampBehavior){let s;void 0===i.firstDecodeTimestamp&&(i.firstDecodeTimestamp=t),s="offset"===r(this,Ke).firstTimestampBehavior?i.firstDecodeTimestamp:Math.min(r(this,Ze)?.firstDecodeTimestamp??1/0,r(this,et)?.firstDecodeTimestamp??1/0),t-=s,e-=s}if(t<i.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${1e6*i.lastDecodeTimestamp} to ${1e6*t}).`);return i.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}},vt=new WeakSet,St=function(e){if("fragmented"===r(this,Ke).fastStart)throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk)if(e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),0!==e.compactlyCodedChunkTable.length&&M(e.compactlyCodedChunkTable).samplesPerChunk===e.currentChunk.samples.length||e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),"in-memory"!==r(this,Ke).fastStart){e.currentChunk.offset=r(this,Qe).pos;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null;h(this,Et,At).call(this)}else e.currentChunk.offset=0},xt=new WeakSet,zt=function(e=!0){if("fragmented"!==r(this,Ke).fastStart)throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[r(this,Ze),r(this,et)].filter(e=>e&&e.currentChunk);if(0===t.length)return;let i=(s=this,a=st,{set _(e){o(s,a,e,n)},get _(){return r(s,a,l)}})._++;var s,a,n,l;if(1===i){let e=L(t,r(this,tt),!0);r(this,Qe).writeBox(e)}let d=r(this,Qe).pos,f=ce(i,t);r(this,Qe).writeBox(f);{let e=V(!1),i=0;for(let e of t)for(let t of e.currentChunk.samples)i+=t.size;let s=r(this,Qe).measureBox(e)+i;s>=2**32&&(e.largeSize=!0,s=r(this,Qe).measureBox(e)+i),e.size=s,r(this,Qe).writeBox(e)}for(let e of t){e.currentChunk.offset=r(this,Qe).pos,e.currentChunk.moofOffset=d;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null}let u=r(this,Qe).pos;r(this,Qe).seek(r(this,Qe).offsets.get(f));let m=ce(i,t);r(this,Qe).writeBox(m),r(this,Qe).seek(u);for(let e of t)e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),e.currentChunk=null;e&&h(this,Et,At).call(this)},Et=new WeakSet,At=function(){r(this,Qe)instanceof Re&&r(this,Qe).flush()},Mt=new WeakSet,Wt=function(){if(r(this,nt))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")},Ot=l,((a,r,n,o)=>{if(r&&"object"==typeof r||"function"==typeof r)for(let h of i(r))s.call(a,h)||h===n||e(a,h,{get:()=>r[h],enumerable:!(o=t(r,h))||o.enumerable});return a})(e({},"__esModule",{value:!0}),Ot)})();"object"==typeof module&&"object"==typeof module.exports&&Object.assign(module.exports,Mp4Muxer);
 </script>
 <script src="./interaction-2d.js?v=2"></script>
-<script src="./scene-svg.js?v=2"></script>
+<script src="./scene-svg.js?v=3"></script>
 <script>
 let W = 1280, H = 720, fm = {};
 const C = 16;
@@ -392,7 +374,7 @@ const log = m => {
 };
 const A = () => ctxA || (ctxA = new (window.AudioContext || window.webkitAudioContext)());
 
-const CF = ['aiProvider', 'fmt', 'nimg', 'keys', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d', 'keepNarration'];
+const CF = ['aiProvider', 'fmt', 'keys', 'style', 'hftok', 'vsrc', 'voice', 'vapp', 'vtok', 'vcode', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'cmode', 'vmode', 'charStyle', 'trans', 'bgOn', 'motionVid', 'mvCam', 'mvTrans', 'interaction2d'];
 const CLOUD_STYLE_NAMES = { threeD: 'Hoạt hình 3D', anime: 'Anime điện ảnh', portrait: 'Ảnh thực' };
 const validCloudStyle = value => Object.hasOwn(CLOUD_STYLE_NAMES, value) ? value : '';
 function setFmt() {
@@ -463,7 +445,7 @@ function importSet(inp) {
       });
       if (!n) throw new Error('không thấy mục cài đặt nào');
       $('isrc').value = 'hybrid'; $('cmode').value = 'vivid'; $('style').value = 'ref';
-      vui(); nimgHint(); if (typeof styleUI === 'function') styleUI(); saveSet();
+      vui(); if (typeof styleUI === 'function') styleUI(); saveSet();
       alert('Đã nạp cài đặt từ file sao lưu.');
     } catch (e) { alert('File này không đọc được: ' + e.message); }
     inp.value = '';
@@ -568,21 +550,6 @@ if (!validCloudStyle($('cfStyle').value)) $('cfStyle').value = 'anime';
 vui();
 $('set').addEventListener('input', saveSet);
 updStat();
-// Số tranh: để trống = tự động (khoảng 1 tranh / 9 giây). Giới hạn 3 đến 20 giây mỗi tranh.
-function imgCount() {
-  const min = +$('min').value, auto = Math.round(min * 60 / (min <= 5 ? 9 : 15));
-  const v = parseInt($('nimg').value, 10);
-  if (!(v >= 1)) return auto;
-  return Math.max(Math.ceil(min * 60 / 20), Math.min(Math.floor(min * 60 / 3), v));
-}
-function nimgHint() {
-  const min = +$('min').value, n = imgCount(), custom = parseInt($('nimg').value, 10) >= 1;
-  $('nimgHint').textContent = `${custom ? '' : 'Tự động: '}${n} tranh cho ${min} phút, trung bình mỗi tranh khoảng ${Math.round(min * 60 / n)} giây. Ít tranh hơn thì nhanh và nhẹ hơn, nhiều tranh hơn thì video sinh động hơn.`;
-}
-$('nimg').addEventListener('input', nimgHint);
-$('min').addEventListener('change', nimgHint);
-nimgHint();
-
 async function gem(model, body, timeout = 80000, rounds = 2) {
   if (retiredModels.has(model)) throw new Error(`404 Model ${model} đã ngừng hỗ trợ`);
   let err = '';
@@ -765,224 +732,126 @@ async function testCloudflare() {
   }
 }
 
-async function makeScriptPart(idea, min, opt) {
-  const n = opt.n, total = opt.total;
-  const rw = $('rewriteOn') && $('rewriteOn').checked && srcMode !== 'text';
-  const REWRITE = 'Nội dung bên dưới có thể là bản chép lời từ một video tham khảo. KHÔNG giữ nguyên câu chữ và không dịch sát từng câu: hãy viết lại hoàn toàn thành một câu chuyện mới của riêng người kể, bằng lời văn khác, cách mở đầu và cách dẫn dắt khác, chỉ giữ lại các sự kiện, thông tin và ý chính (tên người, mốc thời gian, số liệu thật). Bỏ lời chào đầu cuối video, quảng cáo và lời kêu gọi đăng ký kênh. Nếu chỉ là ý tưởng ngắn thì viết thành truyện hay có mở đầu, cao trào, kết. Nếu nội dung dài thì phải kể HẾT toàn bộ từ đầu đến cuối, không bỏ phần nào, không tóm tắt quá ngắn.';
-  const p = `Bạn là biên kịch video kể chuyện vẽ tay. Từ nội dung bên dưới, tạo kịch bản video dài ${min} phút: khoảng ${total} từ lời kể, chia đúng ${n} cảnh, mỗi cảnh khoảng ${Math.round(total / n)} từ. QUY TẮC NGẮT CẢNH: lời kể của mỗi cảnh phải gồm các câu TRỌN VẸN, bắt đầu từ đầu một câu và kết thúc bằng dấu chấm, chấm than hoặc chấm hỏi. Tuyệt đối không cắt một câu làm đôi giữa hai cảnh; thà cảnh dài hoặc ngắn hơn khoảng 30% còn hơn bị cụt câu. Ưu tiên một diễn biến nhìn thấy được cho mỗi tranh. Khi chuyển địa điểm, mốc thời gian, người thực hiện hành động, hoặc từ nguyên nhân sang kết quả, ưu tiên ngắt cảnh ở ranh giới câu gần nhất. ${opt.note || ''} ${rw ? REWRITE : 'Nếu nội dung đã là truyện hoàn chỉnh thì giữ nguyên lời văn, chỉ chia cảnh. Nếu chỉ là ý tưởng thì viết thành truyện hay có mở đầu, cao trào, kết.'} Ngày, tháng, năm viết bằng CHỮ SỐ (ví dụ \"ngày 15 tháng 3 năm 2020\", \"năm 1945\"), không viết bằng chữ, để tool vẽ lịch lên tranh; giữ nguyên mọi mốc thời gian có trong nội dung.
-Chỉ trả về JSON: {"story":"tóm tắt cốt truyện 1-2 câu, tiếng Anh","setting":"bối cảnh chung (thời gian, địa điểm, không khí), tiếng Anh","identity":"BỘ NHẬN DIỆN bối cảnh, tiếng Anh: quốc gia / tổ chức / thời đại mà truyện nói về và 3-6 dấu hiệu nhìn là nhận ra ngay, viết bằng tên đồ vật cụ thể, ví dụ China: flag_china, greatwall, tiananmen, redstar, officers in red-star caps. Dấu hiệu quốc gia: cờ nước đó (flag_china, flag_vietnam, flag_usa, flag_russia, flag_japan, hoặc flag_<tên nước> cho nước khác), địa danh, biểu tượng, đồng phục đặc trưng. Truyện không gắn với nơi hay tổ chức cụ thể thì để chuỗi rỗng","characters":"BẢNG NHÂN VẬT CỐ ĐỊNH cho cả truyện, tiếng Anh, mỗi người một mục ngăn bằng dấu chấm phẩy, dạng 'MAIN = tên (who=tên viết liền không dấu bằng chữ Latin nếu là người nổi tiếng thật, ví dụ trump, einstein, jobs, bacho, napoleon, lincoln, xijinping, putin, obama (người nào cũng được, tool tự thiết kế nét đặc trưng); job=nghề hoặc chức vụ nếu biết, chọn một trong doctor/nurse/police/soldier/chef/worker/farmer/teacher/judge/king/firefighter/pilot/businessman/president/artist/student/monk/scientist, hoặc MỘT từ tiếng Anh khác nếu nghề/chức vụ không có trong danh sách, ví dụ general, official, spy, reporter): ngoại hình ổn định: độ tuổi, dáng người, khuôn mặt, kiểu và màu tóc, màu da, trang phục và một dấu hiệu nhận ra ngay'. MỌI người được nhắc TÊN trong truyện (tối đa 8 người, quan trọng nhất xếp trước) đều phải có một mục và MỘT vai riêng (MAIN, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH), giữ vai đó mãi mãi, không ai dùng chung vai; chỉ những người không có tên mới là CROWD. Tên đầy đủ chữ Latin viết ngay sau dấu '=' (ví dụ 'MAIN = Donald Trump (who=trump, job=president): ...'); người nổi tiếng thật BẮT BUỘC có who=. Mỗi nhân vật PHẢI khác tất cả những người còn lại ít nhất một nét nhìn thấy được","scenes":[{"text":"lời kể tiếng Việt của cảnh","image":"mô tả cảnh để vẽ tranh, tiếng Anh, 2 câu. BẮT ĐẦU bằng đúng một nhãn loại cảnh: [OBJECT] nếu lời kể nói về một vật/tiền/giấy tờ/sự việc/con số/ý tưởng (cận cảnh đồ vật, KHÔNG có người), [PERSON] nếu có người đang làm gì đó (nêu rõ họ cầm/đưa/đếm/mang vật gì, ví dụ người đàn ông cầm tiền thì phải ghi cash stack), [PLACE] nếu lời kể tả một nơi chốn/hành trình/thời điểm. Sau nhãn: vẽ đúng khoảnh khắc cụ thể nhìn thấy được, nêu ai làm gì với ai hoặc với vật gì, chọn những vật và dấu hiệu nơi chốn cần để người xem hiểu diễn biến chính, KHÔNG thêm cảnh vật trang trí mà lời kể không nhắc (mặt trời, mây, cây, nhà...). Chỉ ghi vai trò MAIN/SECOND/THIRD/FOURTH/FIFTH/SIXTH/SEVENTH/EIGHTH/CROWD và cảm xúc khi cảnh thật sự có người","mood":"tâm trạng của cảnh để chọn nhạc nền, chỉ chọn MỘT trong: calm, sad, tense, mystery, happy, epic, hopeful"}]}
-Nội dung: ${idea}`;
-
-  const cloud = storyProvider() === 'cloudflare';
-  const prompt = cloud ? `Bạn là biên kịch video truyện vẽ tay. Viết đúng ${n} cảnh, tổng khoảng ${total} từ tiếng Việt. Mỗi cảnh có câu trọn vẹn. Giữ nguyên mốc thời gian và số liệu. Kịch bản có sẵn thì chia cảnh theo văn bản. Ý tưởng ngắn thì phát triển thành câu chuyện. ${rw ? REWRITE : ''} ${opt.note || ''}
-Mỗi image là một câu tiếng Anh dưới 35 từ mô tả một khoảnh khắc nhìn thấy được, bắt đầu bằng [PERSON], [OBJECT] hoặc [PLACE]. Dùng vai MAIN, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH trong mô tả. characters liệt kê các vai tiếng Anh ngăn cách bằng chấm phẩy, ví dụ 'MAIN = Lan (job=student): black hair, red shirt; SECOND = Nam: round glasses, blue jacket'. Nếu là người nổi tiếng, thêm who=tên viết liền không dấu sau tên người. Trả JSON {"story":"","setting":"","identity":"","characters":"","scenes":[{"text":"","image":"","mood":"calm"}]}.
-Nội dung: ${idea}` : p;
-  const d = await storyAI({
-    contents: [{ parts: [{ text: 'Mỗi cảnh chỉ kể đoạn lời của cảnh đó. Các cảnh phải nối tiếp nhau, mỗi cảnh có lời kể riêng. Khi có thể, tách các hành động tạo kết quả thị giác khác nhau thành các cảnh kế tiếp, ví dụ nhìn dưới quầy, viên bi lăn, kéo ghế, rồi mở tủ. Giữ đúng thứ tự diễn biến và phân biệt số lần đã thất bại với lần tiếp theo có kết quả khác. Không chép lại cùng một đoạn để đủ số cảnh. Nếu văn bản nguồn có câu lặp có chủ ý thì giữ lại.\n' + prompt }] }],
-    generationConfig: { responseMimeType: 'application/json' }
-  }, 95000, undefined, { task: 'script', backup: opt.backup });
-
-  const t = (d.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('').replace(/```json|```/g, '').trim();
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  const j = JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
-  if (!Array.isArray(j.scenes) || !j.scenes.length) {
-    if (cloud) throw new CloudflareTemporaryError('Cloudflare trả kịch bản trống.');
-    throw new Error('Kịch bản trả về trống');
-  }
-  if (cloud && (j.scenes.length !== n || j.scenes.some(scene => typeof scene?.text !== 'string' || !scene.text.trim()))) {
-    throw new CloudflareTemporaryError(`Cloudflare chưa trả đủ ${n} cảnh hợp lệ.`);
-  }
-  return j;
-}
-
-function sliceText(t, k) {
-  const paras = t.split(/\n+/).map(x => x.trim()).filter(Boolean);
-  const units = paras.length >= k * 2 ? paras : t.split(/(?<=[.!?…])\s+/).filter(Boolean);
-  const target = t.length / k, out = []; let cur = '';
-  for (const u of units) {
-    if (cur && cur.length + u.length > target && out.length < k - 1) { out.push(cur); cur = u; }
-    else cur += (cur ? '\n' : '') + u;
-  }
-  out.push(cur);
-  while (out.length < k) out.push(out[out.length - 1]);
-  return out;
-}
-// Đảm bảo mỗi cảnh kết thúc trọn câu: AI đôi khi cắt một câu làm đôi giữa hai cảnh
-const SENT_END = /[.!?…]["”’')\]»]*$/;
 const ABBR_END = /(?:^|\s)(?:TP|TS|PGS|GS|ThS|Mr|Mrs|Ms|Dr|St|No|vs)\.$/i;
-async function splitOriginalNarration(source) {
-  const idea = source.trim(), ends = [];
+
+function narrationUnits(source) {
+  const units = [];
   let from = 0;
-  for (const match of idea.matchAll(/[.!?…]+["”’')\]»]*(?=\s|$)|\n+/gu)) {
-    const end = match.index + match[0].length;
-    const sentence = idea.slice(from, end).trim();
-    if (sentence && !ABBR_END.test(sentence)) { ends.push(end); from = end; }
+  for (const boundary of source.matchAll(/[.!?…]+["”’')\]»]*(?=\s|$)|\n+/gu)) {
+    const end = boundary.index + boundary[0].length;
+    const sentence = source.slice(from, end);
+    if (!sentence.trim() || ABBR_END.test(sentence.trim())) continue;
+    units.push(sentence);
+    from = end;
   }
-  if (from < idea.length) ends.push(idea.length);
-  if (!ends.length) throw new Error('Nhập nguyên văn lời kể trước khi chia cảnh.');
-  const count = Math.min(imgCount(), ends.length);
-  const numbered = ends.map((end, i) => (i + 1) + '. ' + idea.slice(ends[i - 1] || 0, end).trim()).join('\n');
-  const message = [
-    'Chia lời kể tiếng Việt đã đánh số dưới đây thành ' + count + ' cảnh liền nhau theo thay đổi hành động, nhân vật hoặc địa điểm.',
-    'Trả duy nhất JSON {"story":"","setting":"","identity":"","characters":"","cuts":[]} . cuts gồm chỉ số cuối của từng cảnh tăng dần, kết thúc ở ' + ends.length + '. Dùng đủ các câu theo thứ tự. Không trả lại văn bản lời kể.',
-    'characters dùng MAIN, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH; ví dụ "MAIN = Lan (job=student): black hair, red shirt". Người nổi tiếng dùng tên thật kèm who=.',
-    numbered
-  ].join('\n');
-  const response = await storyAI({ contents: [{ parts: [{ text: message }] }],
-    generationConfig: { responseMimeType: 'application/json' } }, 95000, undefined, { task: 'script' });
-  let parsed = null;
-  try { parsed = readGemJson(response); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
-  const cuts = parsed?.cuts;
-  const valid = Array.isArray(cuts) && cuts.length === count && cuts.at(-1) === ends.length &&
-    cuts.every((cut, i) => Number.isInteger(cut) && cut > (cuts[i - 1] || 0));
-  const bounds = valid ? cuts : Array.from({ length: count }, (_, i) => Math.round((i + 1) * ends.length / count));
-  if (!valid) log('  ℹ Chia lại theo ranh giới câu vì các điểm ngắt AI trả về chưa hợp lệ.');
-  const scenes = bounds.map((cut, i) => ({ text: idea.slice(ends[bounds[i - 1] - 1] || 0, ends[cut - 1]).trim(), image: '' }));
-  const metadata = Object.fromEntries(['story', 'setting', 'identity', 'characters']
-    .map(key => [key, typeof parsed?.[key] === 'string' ? parsed[key] : '']));
-  return { ...metadata, scenes, verbatim: true };
+  if (source.slice(from).trim()) units.push(source.slice(from));
+  return units;
 }
 
-function splitSentences(t) {
-  const raw = String(t || '').trim().split(/(?<=[.!?…]["”’')\]»]*)\s+/).filter(Boolean), out = [];
-  for (const x of raw) {
-    if (out.length && ABBR_END.test(out[out.length - 1])) out[out.length - 1] += ' ' + x; // "TP. Hồ Chí Minh" không phải hết câu
-    else out.push(x);
+function exactNarrationBeats(source, beats) {
+  if (!Array.isArray(beats) || !beats.length) return null;
+  const sourceWords = [...source.matchAll(/\S+/gu)];
+  let position = 0;
+  const slices = [];
+  for (const beat of beats) {
+    if (typeof beat !== 'string' || !beat.trim()) return null;
+    const words = beat.trim().split(/\s+/u);
+    if (!words.every((word, i) => word === sourceWords[position + i]?.[0])) return null;
+    const start = sourceWords[position].index;
+    position += words.length;
+    const end = sourceWords[position]?.index ?? source.length;
+    slices.push(source.slice(start, end).trim());
   }
-  return out;
+  return position === sourceWords.length ? slices : null;
 }
-function fixSceneBreaks(sc) {
-  const out = sc.map(s => ({ ...s, text: String(s.text || '').trim() }));
-  let moved = 0;
-  for (let i = 0; i < out.length; i++) {
-    const cur = out[i];
-    if (!cur.text || SENT_END.test(cur.text)) continue;
-    if (i === out.length - 1) { cur.text += '.'; continue; }
-    const nx = out[i + 1], cs = splitSentences(cur.text), ns = splitSentences(nx.text);
-    if (cs.length >= 2) {            // cảnh này đã có câu trọn vẹn: đẩy mẩu câu dở xuống đầu cảnh sau
-      const tail = cs.pop();
-      cur.text = cs.join(' ');
-      nx.text = (tail + ' ' + nx.text).trim();
-    } else if (ns.length >= 2) {     // cảnh sau còn nhiều câu: kéo phần kết của câu dở lên cảnh này
-      cur.text = (cur.text + ' ' + ns.shift()).trim();
-      nx.text = ns.join(' ');
-    } else {                         // cả hai chỉ là một mẩu: gộp vào cảnh sau
-      nx.text = (cur.text + ' ' + nx.text).trim();
-      cur.text = '';
+
+function splitVisibleSteps(source) {
+  return source.split(/(?<=\S)\s+(?=(?:rồi|sau đó|tiếp đó|kế đó)\s+(?!cũng\b|vẫn\b|sẽ\b))|(?<=[,;])\s+(?=(?:nhặt|lấy|trao|đưa|mở|gói|đặt|bật|tắt|chạy|bước|kéo|đẩy|giấu|cười)\s)|(?<=chạy ra)\s+(?=mở\s)/iu)
+    .map(part => part.trim()).filter(Boolean);
+}
+
+async function splitOriginalNarration(source) {
+  const units = narrationUnits(source.trim());
+  if (!units.length) throw new Error('Nhập lời kể trước khi chia cảnh.');
+  const batches = [];
+  let batch = '';
+  for (const unit of units) {
+    if (batch && batch.length + unit.length > 3200) { batches.push(batch.trim()); batch = ''; }
+    batch += unit;
+  }
+  if (batch) batches.push(batch.trim());
+  const metadata = { story: '', setting: '', identity: '', characters: '' };
+  const scenes = [];
+  for (const part of batches) {
+    if (abortGen) throw new Error('Đã dừng.');
+    let parsed;
+    try {
+      const message = [
+        'Chia lời kể thành các nhịp hình ảnh liên tiếp. Tự quyết định số nhịp theo nội dung. Mỗi nhịp chỉ có một diễn biến có thể minh họa hoặc một trạng thái có ý nghĩa.',
+        'Tách tại điểm người/vật đổi hành động, đổi vị trí, có người mới bước vào hoặc lộ ra kết quả. Có thể ngắt giữa câu ở ranh giới cụm từ. Ví dụ: nhặt chìa khóa / chạy tới tủ / mở tủ; lấy quà / em gái bước vào / giấu hộp / lộ chiếc nơ. Giữ nguyên các lời thoại và tránh tách rời từ nối khỏi phần đi sau.',
+        'Trả JSON {"story":"","setting":"","identity":"","characters":"","beats":[]}. Mỗi beat là một đoạn nguyên văn liên tiếp của PHẦN LỜI KỂ. Ghép tất cả beat theo thứ tự phải đủ mọi từ và dấu câu. Không viết lại và không lặp từ.',
+        'characters dùng MAIN, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH; ví dụ "MAIN = Lan (job=student): black hair, red shirt". Người nổi tiếng dùng tên thật kèm who=. Giữ các vai đã có và bổ sung vai mới vào chỗ trống.',
+        metadata.characters && 'Nhân vật các đoạn trước: ' + metadata.characters,
+        scenes.length && 'Nhịp liền trước (chỉ dùng làm ngữ cảnh): ' + scenes.at(-1).text,
+        'PHẦN LỜI KỂ:\n' + part
+      ].filter(Boolean).join('\n');
+      parsed = readGemJson(await storyAI({ contents: [{ parts: [{ text: message }] }],
+        generationConfig: { responseMimeType: 'application/json' } }, 95000, undefined, { task: 'script' }));
+    } catch (error) {
+      if (abortGen) throw error;
+      log('  ℹ Dùng dấu câu và cụm chuyển hành động để chia nhịp: ' + error.message);
     }
-    moved++;
-  }
-  if (moved) log(`  ✂ Đã chỉnh lại ${moved} chỗ ngắt cảnh để không cụt câu.`);
-  return out.filter(s => s.text);
-}
-
-function removeRepeatedNarration(scenes, source) {
-  const key = text => text.normalize('NFC').toLocaleLowerCase('vi').replace(/[.!?…]+(?=\s|$)/gu, '').replace(/\s+/g, ' ').trim();
-  const sourceCounts = new Map();
-  for (const sentence of splitSentences(source)) {
-    const normalized = key(sentence);
-    sourceCounts.set(normalized, (sourceCounts.get(normalized) || 0) + 1);
-  }
-  const result = [];
-  let trimmed = 0;
-  for (const scene of scenes) {
-    const current = splitSentences(scene.text), previous = splitSentences(result.at(-1)?.text).map(key);
-    let overlap = 0;
-    for (let count = Math.min(previous.length, current.length); count > 0; count--) {
-      const duplicates = current.slice(0, count).map(key);
-      const significant = duplicates.join(' ').split(/\s+/).length >= 5;
-      if (significant && duplicates.every((sentence, i) => sentence === previous[previous.length - count + i] &&
-          (sourceCounts.get(sentence) || 0) < 2)) {
-        overlap = count;
-        break;
+    const beats = exactNarrationBeats(part, parsed?.beats);
+    if (parsed && !beats) log('  ℹ Các đoạn AI trả về chưa khớp nguyên văn. Dùng lời kể gốc để chia nhịp.');
+    for (const key of Object.keys(metadata)) {
+      if (typeof parsed?.[key] === 'string' && parsed[key].trim() && !metadata[key]) metadata[key] = parsed[key].trim();
+    }
+    if (typeof parsed?.characters === 'string') {
+      const roles = new Map();
+      for (const entry of (metadata.characters + ';' + parsed.characters).split(/[;\n]/u)) {
+        const role = entry.trim().match(/^(MAIN|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\b/iu)?.[1].toUpperCase();
+        if (role && !roles.has(role)) roles.set(role, entry.trim());
       }
+      if (roles.size) metadata.characters = [...roles.values()].join('; ');
     }
-    if (!overlap) { result.push(scene); continue; }
-    trimmed++;
-    if (overlap < current.length) result.push({ ...scene, text: current.slice(overlap).join(' '), image: '' });
+    scenes.push(...(beats || narrationUnits(part)).flatMap(splitVisibleSteps).map(text => ({ text, image: '' })));
   }
-  if (trimmed) log(`  ✂ Đã bỏ lời kể trùng nguyên văn ở ${trimmed} cảnh liền nhau.`);
-  return result;
+  return { ...metadata, scenes };
 }
+
+async function makeScript(idea) {
+  const draft = srcMode === 'text' ? !$('keepNarration').checked : $('rewriteOn')?.checked;
+  if (!draft) return splitOriginalNarration(idea);
+  const prompt = [
+    'Viết lời kể tiếng Việt tự nhiên dựa trên nội dung bên dưới. Giữ đúng người, sự kiện, mốc và số liệu mà người dùng đã nêu. Nếu là ý tưởng, phát triển thành câu chuyện hoàn chỉnh.',
+    'Trả JSON {"narration":"toàn bộ lời kể, không có tiêu đề, không có đánh số, không chen mô tả dựng phim"}.',
+    'Nội dung: ' + idea
+  ].join('\n');
+  const result = readGemJson(await storyAI({ contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json' } }, 95000, undefined, { task: 'script' }));
+  if (typeof result?.narration !== 'string' || !result.narration.trim()) throw new Error('Gemini chưa trả lời kể.');
+  return splitOriginalNarration(result.narration);
+}
+
+function sceneDuration(scene) {
+  if (scene.buf?.duration > 0) return scene.buf.duration + 0.24;
+  const words = String(scene.text || '').trim().split(/\s+/u).filter(Boolean).length;
+  return Math.max(scene.hybridAction ? 1.45 : 0.85, words / 2.6 + 0.24);
+}
+
 let cloudScriptDraft = null;
 
 async function retryCloudText(run, label) {
-  try {
-    return await run(false);
-  } catch (e) {
-    if (abortGen || !(e instanceof CloudflareTemporaryError || e instanceof SyntaxError)) throw e;
-    log(`  ↻ ${label} chưa hoàn tất. Đang thử lại bằng model chữ dự phòng của Cloudflare…`);
-    await nap(650);
-    if (abortGen) throw new Error('Đã dừng');
-    return await run(true);
-  }
-}
-
-function cloudScriptPieces(idea, count) {
-  if (idea.split(/\s+/).length < 320) return null;
-  const sentences = splitSentences(idea);
-  if (sentences.length < count) return null;
-  // Mỗi câu chỉ vào một phần, cân theo độ dài và luôn chừa câu cho các phần sau.
-  const pieces = [];
-  let from = 0, remaining = idea.length;
-  for (let i = 0; i < count; i++) {
-    const target = remaining / (count - i);
-    const limit = sentences.length - (count - i - 1);
-    let to = from + 1, size = sentences[from].length + 1;
-    while (to < limit && (i === count - 1 || size + sentences[to].length / 2 < target)) {
-      size += sentences[to++].length + 1;
-    }
-    pieces.push(sentences.slice(from, to).join(' '));
-    remaining -= size;
-    from = to;
-  }
-  return pieces;
-}
-
-// Video dài: viết kịch bản theo từng phần ~24 cảnh để không bị cụt và không quá thời gian
-async function makeScript(idea, min) {
-  if (srcMode === 'text' && $('keepNarration')?.checked) return await splitOriginalNarration(idea);
-  const cloud = storyProvider() === 'cloudflare';
-  const n = imgCount(), total = Math.round(min * 60 * 3.2), partSize = cloud ? 4 : 24;
-  const parts = Math.max(1, Math.ceil(n / partSize));
-  if (!cloud && parts === 1) return await makeScriptPart(idea, min, { n, total, note: '' });
-  const pieces = cloud ? cloudScriptPieces(idea, parts)
-    : idea.split(/\s+/).filter(Boolean).length >= 600 ? sliceText(idea, parts) : null;
-  const signature = cloud && JSON.stringify([idea, min, n, srcMode, $('rewriteOn')?.checked]);
-  if (cloud && cloudScriptDraft?.signature !== signature) cloudScriptDraft = null;
-  const stored = cloud ? cloudScriptDraft : null;
-  let res = stored?.res || null;
-  const scenes = stored?.scenes.slice() || [];
-  const first = stored?.next || 0;
-  if (first && first < parts) log(`  ↪ Đã lưu ${scenes.length} cảnh kịch bản. Viết tiếp từ phần ${first + 1}/${parts}.`);
-  for (let i = first; i < parts; i++) {
-    if (abortGen) throw new Error('Đã dừng');
-    const cnt = Math.floor(n / parts) + (i < n % parts ? 1 : 0);
-    const prevTail = scenes.slice(-2).map(x => x.text).join(' ').slice(-400);
-    const note = `Đây là PHẦN ${i + 1}/${parts} của video dài ${min} phút (chỉ viết ${cnt} cảnh của phần này). ` +
-      (pieces ? 'Nội dung bên dưới là đoạn tương ứng của phần này: kể đủ mọi ý, không bỏ sót. ' : `Hãy chia câu chuyện thành ${parts} phần cân đối rồi chỉ viết phần ${i + 1}. `) +
-      (i > 0 ? `Bảng nhân vật CỐ ĐỊNH đã có (giữ nguyên mọi vai, KHÔNG đổi vai của ai; người mới quan trọng phải dùng vai còn trống; trong trường characters hãy trả về bảng ĐẦY ĐỦ gồm cả người cũ): ${res.characters || ''}. Bối cảnh: ${res.setting || ''}. Bộ nhận diện: ${res.identity || ''}. Phần trước kết thúc bằng: ${prevTail}. Viết tiếp liền mạch, không mở bài lại, không lặp lại. ` : '') +
-      (i < parts - 1 ? 'Chưa kết thúc truyện ở phần này.' : 'Đây là phần cuối: hãy kết truyện.');
-    log(`✍️ Đang viết kịch bản phần ${i + 1}/${parts}...`);
-    const write = backup => makeScriptPart(pieces ? pieces[i] : idea, Math.round(min * cnt / n * 10) / 10,
-      { n: cnt, total: Math.round(total * cnt / n), note, backup });
-    let r;
-    if (cloud) r = await retryCloudText(write, `Phần kịch bản ${i + 1}/${parts}`);
-    else {
-      try { r = await write(false); }
-      catch (e) { if (abortGen) throw e; r = await write(false); }
-    }
-    if (abortGen) throw new Error('Đã dừng');
-    if (!res) res = { ...r, scenes: [] };
-    else if (r.characters && r.characters.length >= (res.characters || '').length * 0.8) res.characters = r.characters;
-    scenes.push(...r.scenes);
-    if (cloud) {
-      cloudScriptDraft = { signature, res, scenes, next: i + 1 };
-      await saveStoryProject();
+  let last;
+  for (const backup of [false, true]) {
+    try { return await run(backup); }
+    catch (error) {
+      if (abortGen || error instanceof CloudflareUnavailable) throw error;
+      last = error;
+      if (!backup) log('  ℹ ' + label + ': thử model Cloudflare dự phòng.');
     }
   }
-  if (cloud) cloudScriptDraft = null;
-  return { ...res, scenes };
+  throw last;
 }
 
 let storyCtx = '', settingCtx = '';
@@ -1036,9 +905,10 @@ function motion2DUI() {
   const svg = isSvgMode(), enabled = interactionOn();
   $('interaction2dRow').hidden = !svg;
   $('interactionHint').hidden = !enabled;
-  document.querySelectorAll('.motion-choice').forEach(select => { select.closest('label').hidden = !enabled; });
+  document.querySelectorAll('.motion-choice').forEach(select => { select.closest('label').hidden = $('isrc').value === 'hybrid' || !enabled; });
   document.querySelectorAll('.motion-preview').forEach(button => {
-    button.hidden = !svg || !scenes[Number(button.dataset.scene)]?.motionScene;
+    const scene = scenes[Number(button.dataset.scene)];
+    button.hidden = !canPreviewMotion(scene);
   });
 }
 
@@ -1047,12 +917,12 @@ async function refineBatch(sc, part, from, backup) {
   const compositionRule = $('isrc').value === 'hybrid' ? `
 - composition.place: mã tiếng Anh ngắn, cụ thể và giữ nguyên tuyệt đối qua các cảnh cùng địa điểm (ví dụ family-living-room). composition.background: mô tả bối cảnh cố định bằng tiếng Anh, chỉ gồm địa điểm, kiến trúc, nội thất, vật tĩnh, không có người, tên nhân vật, hành động hay đạo cụ cầm tay. composition.light: day, evening hoặc night. Giữ mã, mô tả và thời điểm giữa các cảnh cùng bối cảnh. Chỉ thay khi lời kể có thay đổi.
 - composition.actors: mỗi vai thực sự xuất hiện có role, x (17–83 phần trăm chiều ngang), floor (72–90 phần trăm chiều cao tính tới chân), scale (0.55 trẻ nhỏ, 1 người lớn, 1.2 cận cảnh), face (neutral, happy, angry, sad, surprised, worried), pose (stand, sit, kneel, hips, reach, walk), facing (left, right). Cho các nhân vật nhìn về phía người/vật đang tương tác. Dàn bố cục tránh đè hình.
-- composition.action: nếu lời kể trực tiếp tả hành động, ghi id (bendSearch, rollMarble, pullBench, openCabinet, handOver hoặc pickUp), actor, target và cue là cụm từ nguyên văn từ lời kể. Chọn cậu bé là người thao tác chìa khóa nếu lời kể nói vậy. Với cảnh có đồ vật chuyển động làm chủ thể, chọn OBJECT và cast rỗng.
+- composition.action: nếu lời kể trực tiếp tả hành động, ghi id (bendSearch, placeMarble, rollMarble, pullBench, openCabinet, handOver hoặc pickUp), actor, target và cue là cụm từ nguyên văn từ lời kể. Chọn cậu bé là người thao tác chìa khóa nếu lời kể nói vậy. Nếu lời kể mô tả người tương tác với vật, giữ cả người và vật trong khung. Chỉ dùng cast rỗng khi cảnh thực sự chỉ có vật hoặc địa điểm.
 - composition.props: đồ vật thiết yếu của hành động, tối đa 4. Mỗi vật có type là tên tiếng Anh ngắn, x và floor cùng hệ tọa độ, scale khoảng 0.5–1.5, hand là vai đang cầm hoặc chuỗi rỗng. Ví dụ type: blocks (khối đồ chơi), key, cup, letter, phone, book, box, cash, bag, chair. Dùng SVG cho người và đồ vật tương tác. Khi khung chỉ có nơi chốn hoặc vật, đặt cast rỗng.
 ` : '';
   const motionRule = interactionOn() ? `- Với cảnh có hành động diễn ra trực tiếp trong câu kể, có thể thêm motion vào mục JSON của cảnh. Dạng motion: {"action":"drink","actor":"MAIN","target":"SECOND","item":"cup","pose":"sit","cue":"nguyên văn 2 đến 6 từ tiếng Việt từ lời kể ở đúng lúc có động tác"}. action chỉ được là: ${Object.keys(StoryMotion.labels).join(', ')}. give là đưa đồ trực tiếp giữa hai người, actor là người đưa, target là người nhận. pick là nhặt đồ từ mặt đất. openDoor là mở cửa, openBox là mở nắp hộp/rương. wave là vẫy tay bằng cử động cổ tay, write là viết bằng bút trên giấy hoặc sổ. launch và separate chỉ dùng cho tên lửa đang phóng hoặc đang tách tầng thật sự. item chỉ được là cup, bottle, key, book, phone, letter, box, bag, spoon, food hoặc để trống. pose dùng sit hoặc stand. Không thêm motion nếu hành động chỉ là ý định, được nhắc trong lời thoại mà không diễn ra, hoặc cần tay chân hay đạo cụ không phù hợp.` : '';
   const p = `Bạn là đạo diễn storyboard cho video minh họa truyện vẽ tay. Mỗi cảnh cần giúp người xem hiểu đúng diễn biến ngay cả khi tắt tiếng.
-- Với mỗi lời kể, chọn một khoảnh khắc có ý nghĩa kể chuyện nhất. Ghi cast là danh sách các vai thực sự có mặt trong khung, để [] nếu cảnh chỉ có đồ vật hoặc bối cảnh. Viết rõ ai đang làm gì, với ai hoặc với vật nào, và hành động diễn ra ở đúng địa điểm nào. Đừng vẽ cả chuỗi sự kiện hoặc chen các vật chỉ được nhắc thoáng qua.
+- Mỗi mục đã là một nhịp theo lời kể. Dựa vào mục liền trước để nối chủ ngữ bị lược, đồ vật còn trên tay và địa điểm. Với mỗi lời kể, chọn một khoảnh khắc có ý nghĩa kể chuyện nhất. Ghi cast là danh sách các vai thực sự có mặt trong khung, để [] nếu cảnh chỉ có đồ vật hoặc bối cảnh. Viết rõ ai đang làm gì, với ai hoặc với vật nào, và hành động diễn ra ở đúng địa điểm nào. Đừng vẽ cả chuỗi sự kiện hoặc chen các vật chỉ được nhắc thoáng qua.
 - action (tiếng Anh): một hành động hoặc trạng thái cụ thể. Dùng đúng vai MAIN, SECOND, THIRD, FOURTH, FIFTH, SIXTH, SEVENTH, EIGHTH cho người có trong bảng. Người phụ vô danh là CROWD. Nêu đúng người làm, người nhận, biểu cảm, hướng nhìn và tương tác tay khi có. Không ép nhân vật chính xuất hiện. Động vật/xe: đúng loài/loại và hành động. Giấc mơ, hồi tưởng, suy nghĩ và dự định phải được phân biệt rõ với hiện tại bằng khung nhỏ, bong bóng hoặc ánh sáng khác khi cần. Không thêm sự kiện, người, số liệu, đồ vật hay cờ không có căn cứ. Cờ chỉ xuất hiện khi liên quan trực tiếp đến lời kể của cảnh.
 - type: PERSON khi nhân vật làm gì/cảm thấy gì, OBJECT khi một vật hoặc kết quả tự nó là chủ thể, PLACE khi nơi chốn/hành trình là ý chính. Với đoạn trừu tượng, dùng một chi tiết hoặc biểu đồ liên quan trực tiếp. Dùng tương phản trước-sau/chia khung chỉ khi lời kể thực sự so sánh.
 - shot: WIDE, MEDIUM, CLOSE, XCLOSE, TOP, LOW, SIDE, OTS. Mở không gian bằng WIDE khi địa điểm quan trọng, dùng MEDIUM cho tương tác, CLOSE cho nét mặt hoặc đồ vật quyết định. Chọn theo diễn biến của truyện.
@@ -4033,7 +3903,7 @@ async function prepareHybridProfiles() {
 function hybridFurniture(type, effect = {}) {
   switch (type) {
     case 'marble':
-      return '<ellipse cy="0" rx="10" ry="3.2" fill="#5f493a" fill-opacity=".23" stroke="none"/><circle cy="-9" r="8" fill="#357baf"/><path d="M-4-10q3-4 6-3" stroke="#9ee5f5" stroke-width="2"/>';
+      return `<ellipse cy="0" rx="10" ry="3.2" fill="#5f493a" fill-opacity=".23" stroke="none"/><g transform="translate(0 ${-9 - (effect.lift || 0)}) rotate(${effect.rotation || 0})"><circle r="8" fill="#357baf"/><path d="M-6 0Q0-6 6 0" fill="none" stroke="#9ee5f5" stroke-width="2"/></g>`;
     case 'key':
       return '<circle cx="-11" cy="-6" r="7.5" fill="#efbd54"/><circle cx="-11" cy="-6" r="3" fill="#986334" stroke-width="1.7"/><path d="M-4-8H17v5h-4v5H9v-5H6v3H2v-3H-4Z" fill="#efbd54" stroke-width="2.3"/>';
     case 'bench':
@@ -4075,11 +3945,16 @@ async function hybridFrames(layout, cast) {
   return atlas;
 }
 
+function hybridTiming(scene) {
+  const duration = Math.max(scene.dur || 0, 0.5);
+  const start = Math.max(0, Math.min(duration * scene.hybridAction.at, duration - 0.45));
+  return { start, span: Math.min(1.7, duration - start) };
+}
+
 function paintHybridFrame(ctx, scene, time, width, height) {
   const atlas = scene.motionBase, w = atlas.width / 4, h = atlas.height / 2;
-  const duration = Math.max(scene.dur || 0, 0.5);
-  const start = duration * scene.hybridAction.at;
-  const phase = Math.max(0, Math.min(1, (time - start) / Math.max(0.5, Math.min(1.7, duration - start))));
+  const { start, span } = hybridTiming(scene);
+  const phase = Math.max(0, Math.min(1, (time - start) / span));
   const i = Math.min(HYBRID_FRAMES - 1, Math.round(phase * (HYBRID_FRAMES - 1)));
   ctx.drawImage(scene.bgL, 0, 0, width, height);
   ctx.drawImage(atlas, i % 4 * w, Math.floor(i / 4) * h, w, h, 0, 0, width, height);
@@ -4095,13 +3970,16 @@ const hybridPlaces = {
 function hybridAcceptsProp(type) {
   return !!type && (['blocks', 'marble', 'bench', 'counter', 'cabinet'].includes(type) || Object.hasOwn(PROPS, propResolve(type)));
 }
-function hybridLayout(scene) {
+function hybridLayout(scene, index = scenes.indexOf(scene)) {
   const cast = {};
   for (const role of ART_ROLES) {
     const visual = String(chars || '').split(/[;\n]/).find(line => line.trim().startsWith(role + ' '));
     cast[role] = { ...castLock[role], visual, profile: activeProject?.characterProfiles?.[role] };
   }
-  return { cast, layout: SceneSvg.plan(scene, cast, hybridAcceptsProp) };
+  const previous = scenes[index - 1];
+  const continuity = { previousText: previous?.text || '',
+    previousRoles: [previous?.hybridAction?.actor, ...(previous?.artRoles || []), ...(previous?.visibleCast || [])].filter(Boolean) };
+  return { cast, layout: SceneSvg.plan(scene, cast, hybridAcceptsProp, continuity) };
 }
 function hybridProp(type, x, y, scale, stageWidth, effect) {
   const custom = hybridFurniture(type, effect);
@@ -4117,7 +3995,7 @@ function hybridProp(type, x, y, scale, stageWidth, effect) {
 }
 
 async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackground = false } = {}) {
-  const { layout, cast } = hybridLayout(scene);
+  const { layout, cast } = hybridLayout(scene, sceneNo - 1);
   const kind = inferSetting(scene);
   const light = layout.light || (bgNight(scene.text || '') ? 'night' : 'day');
   const backdrop = layout.background || hybridPlaces[kind] || `A clearly recognizable ${kind} setting appropriate to the story, with fixed scenery behind the action`;
@@ -4195,7 +4073,7 @@ function addHybridEditors(card, scene, i) {
   const title = document.createElement('summary');
   title.textContent = 'Chỉnh nhân vật và nền';
   editor.appendChild(title);
-  const layout = hybridLayout(scene).layout;
+  const layout = hybridLayout(scene, i).layout;
   const selectControl = (label, id, keys, labels, value, parent) => {
     const wrap = document.createElement('label');
     wrap.textContent = label;
@@ -4242,7 +4120,7 @@ async function redrawHybrid(i, forceBackground) {
   if (!scene || projectBusy()) return;
   const image = forceBackground ? scene.image : $('ed' + i)?.value.trim() || scene.image;
   const changes = { image, visibleCast: image === scene.image ? scene.visibleCast : null };
-  const layout = hybridLayout({ ...scene, ...changes }).layout;
+  const layout = hybridLayout({ ...scene, ...changes }, i).layout;
   changes.composition = { ...scene.composition, ...layout, action: scene.composition?.action };
   if (forceBackground) changes.composition.background = $('hybrid-bg-' + i)?.value.trim() || layout.background;
   else changes.composition.actors = layout.actors.map(actor => ({
@@ -4824,38 +4702,13 @@ function pcmToWavB64(f32, sr) {
   return btoa(bin);
 }
 let srcMode = 'text';
-function setMinutes(m) {
-  const sel = $('min'), old = $('minSrc'); if (old) old.remove();
-  if (![...sel.options].some(o => +o.value === m)) {
-    const o = document.createElement('option'); o.id = 'minSrc'; o.value = String(m); o.textContent = `${m} phút (theo nội dung)`;
-    sel.appendChild(o);
-  }
-  sel.value = String(m); nimgHint();
-}
 function srcTab(t) {
   srcMode = t;
   document.querySelectorAll('#srcTabs button').forEach((b, i) => b.classList.toggle('on', ['text', 'tt', 'file'][i] === t));
   $('srcTt').hidden = t !== 'tt'; $('srcFile').hidden = t !== 'file'; $('srcRw').hidden = t === 'text';
   $('keepNarrationRow').hidden = t !== 'text';
-  $('min').disabled = t !== 'text';
-  $('minLbl').textContent = t === 'text' ? 'Độ dài video' : 'Độ dài video (tự theo nội dung)';
   $('ideaLbl').textContent = t === 'text' ? 'Câu chuyện hoặc ý tưởng' : 'Nội dung (chép lời xong sẽ hiện ở đây, bạn sửa được)';
 }
-// Nguồn là link/video/MP3: sửa chữ trong ô truyện thì độ dài video tự tính lại theo số từ (~190 từ/phút)
-// Chế độ văn bản: dán truyện hoàn chỉnh (từ 200 từ) thì độ dài tự theo số từ; ý tưởng ngắn thì giữ ô chọn như cũ. Bạn tự chọn lại ô phút thì tool không tự đổi nữa.
-let minManual = false;
-$('min').addEventListener('change', e => { if (e.isTrusted) { minManual = true; if (srcMode === 'text') $('minLbl').textContent = 'Độ dài video'; } });
-$('idea').addEventListener('input', () => {
-  const w = $('idea').value.split(/\s+/).filter(Boolean).length;
-  if (srcMode === 'text') {
-    if (!w) minManual = false;
-    if (minManual) return;
-    if (w >= 200) { setMinutes(Math.min(45, Math.max(1, Math.round(w / 192)))); $('minLbl').textContent = 'Độ dài video (tự theo văn bản của bạn, bấm chọn để đổi)'; }
-    else { const o = $('minSrc'); if (o) { o.remove(); $('min').value = '4'; nimgHint(); } $('minLbl').textContent = 'Độ dài video'; }
-    return;
-  }
-  if (w) setMinutes(Math.min(45, Math.max(1, Math.round(w / 192))));
-});
 async function transcribeBuffer(raw) {
     const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000);
     let ab;
@@ -4878,9 +4731,6 @@ async function transcribeBuffer(raw) {
     const all = out.join('\n\n').trim();
     if (!all) throw new Error('Không nghe thấy lời nói trong file này (có thể chỉ có nhạc).');
     $('idea').value = all;
-    const m = Math.min(45, Math.max(1, Math.round(len / sr / 60)));
-    setMinutes(m);
-    log(`  ⏱ Độ dài video tự đặt ${m} phút = độ dài nội dung gốc${len / sr / 60 > 45 ? ' (giới hạn tối đa 45 phút)' : ''}.`);
     log(`✅ Đã chép lời xong (${all.split(/\s+/).length} từ). Xem lại trong ô truyện, rồi bấm "Bắt đầu tạo video".`);
 }
 
@@ -4974,10 +4824,10 @@ async function start(isRetry = false) {
     if (needsScript) {
       $('log').textContent = '⏳ Đang viết kịch bản...';
       $('bar').style.width = '0%';
-      const script = activeProject.script || await makeScript(idea, +$('min').value);
+      const script = activeProject.script || await makeScript(idea);
       activeProject.script = script;
       await saveStoryProject();
-      const sc = { ...script, scenes: script.verbatim ? script.scenes.map(scene => ({ ...scene })) : fixSceneBreaks(removeRepeatedNarration(script.scenes, idea)) };
+      const sc = { ...script, scenes: script.scenes.map(scene => ({ ...scene })) };
       chars = sc.characters || '';
       parseCast(chars);
       if (imageMode === 'hybrid') await prepareHybridProfiles();
@@ -5010,7 +4860,7 @@ async function start(isRetry = false) {
         ord: [],
         cv: null,
         buf: null,
-        dur: 5,
+        dur: sceneDuration(s),
         ok: false
       }));
       log(`✅ Đã tạo kịch bản gồm ${scenes.length} cảnh. Bắt đầu vẽ tranh (chưa tạo giọng đọc)...`);
@@ -5069,7 +4919,7 @@ async function start(isRetry = false) {
           continue;
         }
 
-        s.dur = s.buf ? s.buf.duration + 0.9 : Math.max(5, s.text.split(/\s+/).length / 2.6 + 1.5);
+        s.dur = sceneDuration(s);
         s.ok = true;
         done++;
         $('bar').style.width = Math.min(100, (done / scenes.length * 100)) + '%';
@@ -5132,7 +4982,7 @@ function renderGallery() {
     $('ed' + i).value = s.image || '';
     if (globalThis.StoryMotion) {
       const label = document.createElement('label');
-      label.hidden = !interactionOn();
+      label.hidden = $('isrc').value === 'hybrid' || !interactionOn();
       label.textContent = 'Động tác (áp dụng khi bấm Vẽ lại)';
       const select = document.createElement('select');
       select.className = 'motion-choice';
@@ -5177,9 +5027,10 @@ function updateCard(i) {
   reference.disabled = !!s.busy;
   const button = d.querySelector('.motion-preview');
   if (button) {
-    button.hidden = !isSvgMode() || !s.motionScene;
+    button.hidden = !canPreviewMotion(s);
     button.disabled = !!s.busy;
-    if (s.motionScene && globalThis.StoryMotion) button.textContent = 'Xem động tác · ' + StoryMotion.labels[s.motionScene.action];
+    if (s.hybridAction) button.textContent = 'Xem chuyển động';
+    else if (s.motionScene && globalThis.StoryMotion) button.textContent = 'Xem động tác · ' + StoryMotion.labels[s.motionScene.action];
   }
   d.querySelectorAll('.art-retry').forEach(button => { button.hidden = !showArtRetry(s, button.dataset.action); });
   const backgroundButton = d.querySelector('.hybrid-editor');
@@ -5364,9 +5215,13 @@ ${sceneCtx(scene)}`;
   }
 }
 let motionPreview = null;
+function canPreviewMotion(scene) {
+  return !!(scene?.hybridAction && scene.motionBase && scene.bgL ||
+    isSvgMode() && scene?.motionScene && globalThis.StoryMotion);
+}
 function previewMotion(i) {
   const s = scenes[i], d = $('card' + i);
-  if (!isSvgMode() || !s?.motionScene || !d || s.busy || playing) return;
+  if (!canPreviewMotion(s) || !d || s.busy || playing) return;
   if (motionPreview) {
     cancelAnimationFrame(motionPreview.frame);
     const prior = motionPreview.i;
@@ -5376,18 +5231,20 @@ function previewMotion(i) {
   }
   const button = d.querySelector('.motion-preview'), cv = d.querySelector('canvas');
   const x = cv.getContext('2d'), start = performance.now();
-  const timing = StoryMotion.timing(s);
+  const timing = s.hybridAction ? hybridTiming(s) : StoryMotion.timing(s);
   const first = Math.max(0, timing.start - 0.2), duration = timing.start + timing.span + 0.3 - first;
   const stageH = Math.min(H, fm.ah + 10) * cv.height / H;
   const draw = time => {
     if (!motionPreview || motionPreview.i !== i) return;
-    if (!isSvgMode() || !d.isConnected || s.busy || playing || time - start >= duration * 1000) {
+    if (!canPreviewMotion(s) || !d.isConnected || s.busy || playing || time - start >= duration * 1000) {
       motionPreview = null;
       updateCard(i);
       return;
     }
     x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
-    StoryMotion.paint(x, s, first + (time - start) / 1000, cv.width, stageH);
+    const elapsed = first + (time - start) / 1000;
+    if (s.hybridAction) paintHybridFrame(x, s, elapsed, cv.width, stageH);
+    else StoryMotion.paint(x, s, elapsed, cv.width, stageH);
     motionPreview.frame = requestAnimationFrame(draw);
   };
   button.textContent = 'Dừng xem động tác';
@@ -5507,7 +5364,7 @@ async function makeVideo() {
         $('bar').style.width = Math.min(100, done / need * 100) + '%';
       }
       if (abortGen) break;
-      s.dur = s.buf ? s.buf.duration + 0.9 : Math.max(5, s.text.split(/\s+/).length / 2.6 + 1.5);
+      s.dur = sceneDuration(s);
       s.ok = true;
       if (s.buf !== previousVoice) await saveStoryProject();
     }
@@ -5809,7 +5666,7 @@ const projectPrefix = id => 'story-project:' + id + ':';
 const projectManifest = id => projectPrefix(id) + 'manifest';
 const projectAssets = (id, i) => projectPrefix(id) + 'scene:' + i;
 const projectRange = prefix => IDBKeyRange.bound(prefix, prefix + '\uffff');
-const PROJECT_CONTROLS = ['aiProvider', 'fmt', 'nimg', 'isrc', 'cfStyle', 'cmode', 'bgOn', 'motionVid', 'mvCam',
+const PROJECT_CONTROLS = ['aiProvider', 'fmt', 'isrc', 'cfStyle', 'cmode', 'bgOn', 'motionVid', 'mvCam',
   'mvTrans', 'trans', 'interaction2d', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'vsrc', 'voice', 'rewriteOn', 'keepNarration'];
 const PROJECT_SCENE = ['text', 'image', 'prev', 'mood', 'ord', 'bgKind', 'art', 'artRoles', 'artStyle', 'artCamera', 'artNote', 'dur',
   'motionHint', 'motionChoice', 'motionScene', 'frameHeight', 'bakedDate', 'visibleCast', 'canRetryWithoutReferences',
@@ -5939,7 +5796,7 @@ function saveStoryProject() {
   const metaKey = PROJECT_LIST_PREFIX + id;
   const entries = scenes.map(scene => projectFields(scene, PROJECT_SCENE));
   const assets = scenes.map(scene => projectFields(scene, PROJECT_ASSETS));
-  const manifest = { idea, settings, sub, minutes: +$('min').value, srcMode, chars, storyCtx, settingCtx, identityCtx,
+  const manifest = { idea, settings, sub, srcMode, chars, storyCtx, settingCtx, identityCtx,
     stage, script, checkpoint, cloudStyle: project.artStyle, castRefs: project.castRefs, characterProfiles: project.characterProfiles, scenes: entries };
   const meta = {
     id, name: projectName(idea), stage, updated: Date.now(), count: entries.length || script?.scenes?.length || checkpoint?.scenes?.length || 0,
@@ -6063,7 +5920,6 @@ async function openStoryProject(id) {
       else el.value = value;
     }
     if (data.srcMode) srcTab(data.srcMode);
-    if (data.minutes) setMinutes(data.minutes);
     $('idea').value = data.idea;
     $('sub').checked = sub = !!data.sub;
     chars = data.chars || '';

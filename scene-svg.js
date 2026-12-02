@@ -44,27 +44,36 @@
 
   const actionRules = [
     ['bendSearch', /(?:cúi(?: xuống)? (?:nhìn|tìm)|nhìn dưới gầm|cúi người|bends? (?:down|to look)|looks? under)/iu],
+    ['placeMarble', /(?:đặt|để|hạ)(?:\s+(?:nhẹ|chiếc|nhỏ))?\s+viên bi[^.!?]{0,35}(?:sàn|đất|gầm|dưới bàn|dưới quầy)|(?:places?|sets?) (?:the |a )?marble (?:on|under|down)/iu],
     ['rollMarble', /(?:viên bi[^.!?]{0,75}(?:lăn|chui)|(?:lăn|thả) viên bi|marble[^.!?]{0,50}rolls?)/iu],
-    ['pullBench', /(?:kéo (?:cái |chiếc )?(?:ghế|băng ghế)|pulls? (?:the |a )?(?:bench|seat))/iu],
+    ['pullBench', /(?:kéo (?:cái |chiếc )?(?:ghế|nghế|băng ghế)|pulls? (?:the |a )?(?:bench|seat))/iu],
     ['openCabinet', /(?:mở (?:cửa )?tủ|(?:opens?|unlocks?) (?:the |a )?(?:glass )?cabinet)/iu],
     ['handOver', /(?:(?:trao|đưa|chuyền) [^.!?]{1,50} cho |hands? [^.!?]{1,50} to )/iu],
     ['pickUp', /(?:nhặt (?:lấy )?(?:chiếc |cái )?|picks? up )/iu]
   ];
-  const actionProps = { bendSearch: ['counter','marble'], rollMarble: ['bench','marble'], pullBench: ['bench','key','blocks'],
+  const actionProps = { bendSearch: ['counter','marble'], placeMarble: ['marble'], rollMarble: ['bench','marble'], pullBench: ['bench','key','blocks'],
     openCabinet: ['cabinet','key','gift'], handOver: [], pickUp: [] };
-  function actionPlan(scene, actors) {
+  function detectAction(scene, continuity) {
     const text = String(scene.text || ''), brief = String(scene.image || ''), raw = scene.composition?.action;
     const matches = actionRules.map(([id, pattern]) => {
       const match = pattern.exec(text);
       return { id, match: match && !/(?:chưa|không|đừng|định|muốn|sắp)\s+(?:[\p{L}]+\s+){0,2}$/iu.test(text.slice(0, match.index)) ? match : null };
     }).filter(rule => rule.match).sort((a, b) => a.match.index - b.match.index);
-    const selected = matches.find(rule => rule.id === raw?.id) || matches[0];
+    const rolling = /(?:^|[.!?]\s*)(?:nó|viên bi|it|the marble)\s+lăn[^.!?]*/iu.exec(text);
+    if (rolling && /viên bi|\bmarble\b/iu.test(text + ' ' + brief + ' ' + continuity.previousText)) {
+      matches.push({ id: 'rollMarble', match: rolling });
+    }
+    return matches.find(rule => rule.id === raw?.id) || matches.sort((a, b) => a.match.index - b.match.index)[0];
+  }
+
+  function actionPlan(scene, actors, selected, firstRole) {
+    const text = String(scene.text || ''), brief = String(scene.image || ''), raw = scene.composition?.action;
     if (!selected) return null;
     const id = selected.id;
     const eligible = id !== 'rollMarble' && !actors.length;
     if (eligible) return null;
     const roleMatch = brief.split('\n')[0].match(/\b(?:MAIN|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\b/)?.[0];
-    const actor = actors.find(a => a.role === raw?.actor) || actors.find(a => a.role === roleMatch) || actors[0];
+    const actor = actors.find(a => a.role === firstRole) || actors.find(a => a.role === raw?.actor) || actors.find(a => a.role === roleMatch) || actors[0];
     const target = actors.find(a => a.role === raw?.target && a !== actor) || actors.find(a => a !== actor);
     if (id === 'handOver' && !target) return null;
     const cue = clean(raw?.cue, 80);
@@ -75,7 +84,7 @@
         const detail = text + ' ' + brief;
         if (type === 'marble' && id === 'bendSearch') return /viên bi|marble/iu.test(detail);
         if (type === 'bench' && id === 'rollMarble') return /gầm ghế|ghế dài|bench/iu.test(detail);
-        if (type === 'counter') return /dưới quầy|gầm quầy|counter/iu.test(detail);
+        if (type === 'counter') return /dưới quầy|gầm quầy|dưới bàn|counter/iu.test(detail);
         if (type === 'blocks') return /khối gỗ|xếp hình|blocks/iu.test(detail);
         if (type === 'key') return /chìa khóa|\bkey\b/iu.test(detail);
         if (type === 'gift') return /hộp quà|món quà|\bgift\b/iu.test(detail);
@@ -95,20 +104,54 @@
     return tags.find(([, pattern]) => pattern.test(text))?.[0] || '';
   }
 
-  function plan(scene, cast, acceptsProp) {
+  function mentionedActors(text, cast) {
+    const title = value => value.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') || '';
+    const haystack = ' ' + title(text) + ' ';
+    return roles.flatMap(role => {
+      const full = title(String(cast[role]?.nm || ''));
+      if (!full) return [];
+      const last = full.split(' ').at(-1);
+      const forms = [full];
+      const visual = String(cast[role]?.visual || '');
+      if (/cậu bé|bé trai|\b(?:boy|son)\b/iu.test(full + ' ' + visual)) forms.push('cậu bé', 'bé trai');
+      if (/cô bé|bé gái|\b(?:girl|daughter)\b/iu.test(full + ' ' + visual)) forms.push('cô bé', 'bé gái');
+      if (last.length >= 3 && !['boy','girl','bé','child','man','woman'].includes(last)) forms.push(last);
+      const index = Math.min(...forms.map(name => haystack.indexOf(' ' + name + ' ')).filter(i => i >= 0));
+      return Number.isFinite(index) ? [{role,index}] : [];
+    }).sort((a,b) => a.index-b.index).map(a => a.role);
+  }
+
+  function plan(scene, cast, acceptsProp, continuity = { previousText: '', previousRoles: [] }) {
     const raw = scene.composition || {}, narration = scene.text || '', brief = scene.image || '';
     const type = brief.match(/^\[(PERSON|PLACE|OBJECT)\]/i)?.[1]?.toUpperCase();
     const referenced = [...new Set(brief.split('\n')[0].match(/\b(?:MAIN|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|CROWD)\b/g) || [])];
-    const named = roles.filter(role => cast[role]?.nm && narration.toLocaleLowerCase().includes(cast[role].nm.toLocaleLowerCase()));
+    const named = mentionedActors(narration, cast);
     const visible = Array.isArray(scene.visibleCast) ? scene.visibleCast : [...new Set([...referenced, ...named])];
     const wide = /^\[(?:PERSON|PLACE|OBJECT)\]\s*\[WIDE\]/i.test(brief);
     const close = /^\[(?:PERSON|PLACE|OBJECT)\]\s*\[(?:CLOSE|XCLOSE)\]/i.test(brief);
     const rawActors = Array.isArray(raw.actors) ? raw.actors : [];
-    const actorRoles = [...new Set([...visible, ...rawActors.filter(a => a?.role === 'CROWD').map(a => a.role)])].filter(role => roles.includes(role));
-    if (!actorRoles.length && type === 'PERSON' && !Array.isArray(scene.visibleCast)) actorRoles.push('MAIN');
+    const selected = detectAction(scene, continuity);
+    const active = selected?.id;
+    const needsPair = active === 'pullBench' && /hai người|cả hai|hai cha con|hai mẹ con|together|both/iu.test(narration);
+    const acting = ['bendSearch', 'placeMarble', 'pullBench', 'openCabinet'].includes(active);
+    let firstRole = acting ? named[0] : '';
+    if (!firstRole && acting && /^(?:ông|bà|anh ấy|cô ấy|cậu ấy)\s/iu.test(narration)) {
+      firstRole = continuity.previousRoles[0] || mentionedActors(continuity.previousText, cast)[0] || 'MAIN';
+    }
+    const recovered = active === 'rollMarble' ? [...named, ...visible] : acting
+      ? [...named, firstRole, raw.action?.actor, ...visible, ...rawActors.map(a => a?.role), ...referenced] : visible;
+    const actorRoles = [...new Set([...recovered, ...rawActors.filter(a => a?.role === 'CROWD').map(a => a.role)])].filter(role => roles.includes(role));
+    if (acting && !actorRoles.length) actorRoles.push(continuity.previousRoles[0] || 'MAIN');
+    if (needsPair && actorRoles.length < 2) {
+      const partner = [...continuity.previousRoles, ...roles.filter(role => cast[role]?.nm), 'MAIN', 'SECOND']
+        .find(role => roles.includes(role) && role !== 'CROWD' && !actorRoles.includes(role));
+      if (partner) actorRoles.push(partner);
+    }
+    firstRole ||= acting ? actorRoles[0] : '';
+    if (!actorRoles.length && type === 'PERSON' && !Array.isArray(scene.visibleCast) && active !== 'rollMarble') actorRoles.push('MAIN');
     const chosen = actorRoles.slice(0, 6);
     const size = wide ? 0.79 : close && chosen.length < 2 ? 1.21 : 1;
-    const actors = type === 'PLACE' || type === 'OBJECT' ? [] : chosen.map((role, index) => {
+    const actors = !acting && active !== 'rollMarble' && (type === 'PLACE' || type === 'OBJECT') ? [] : chosen.map((role, index) => {
       const actor = rawActors.find(item => item?.role === role) || {};
       const x = chosen.length === 1 ? 50 : 21 + index * 58 / (chosen.length - 1);
       const personCue = chosen.length === 1 || index === 0 ? narration + ' ' + brief.split('\n')[0] : '';
@@ -136,7 +179,7 @@
       props.push({ type: guessedProp, hand: '', x: 53, floor: 88, scale: actors.length ? 0.8 : 1.65 });
     }
     return {
-      actors, props, action: actionPlan(scene, actors), place: clean(raw.place, 64).toLowerCase(), background: clean(raw.background, 300),
+      actors, props, action: actionPlan(scene, actors, selected, firstRole), place: clean(raw.place, 64).toLowerCase(), background: clean(raw.background, 300),
       light: ['day', 'evening', 'night'].includes(raw.light) ? raw.light : ''
     };
   }
@@ -162,10 +205,14 @@
       placeActor(actor, { pose: 'bend', bend: phase, x: 29, facing: 'right' });
       add('counter', 65, 88, 1.26);
       add('marble', 51, 89, 0.8);
+    } else if (id === 'placeMarble') {
+      placeActor(actor, { pose: 'bend', bend: 0.78 + 0.22 * phase, x: 35, facing: 'right', aim: { x: 60, offset: 0, floor: 89, height: 52 * (1 - phase) } });
+      add('marble', 60, 89, 1, { lift: 52 * (1 - phase) });
     } else if (id === 'rollMarble') {
-      actors = [];
-      add('bench', 72, 87, 1.65);
-      add('marble', shift(22, action.props.includes('bench') ? 72 : 85), shift(88, 85.6), 1 + 0.2 * phase);
+      const bench = action.props.includes('bench');
+      if (actors.length === 1) actors[0] = { ...actors[0], x: 40, floor: 84, facing: 'right' };
+      add('marble', shift(18, bench ? 74 : 85), shift(90, 85.6), 1 + 0.2 * phase, { rotation: phase * 900 });
+      add('bench', 74, 88, 1.3);
     } else if (id === 'pullBench') {
       const bench = shift(55, 35);
       placeActor(actor, { x: shift(23, 17), pose: 'pull', facing: 'right', aim: { x: bench, offset: -74, floor: 89, height: 57 } });
@@ -226,7 +273,7 @@
         : actor.pose === 'walk' ? 'M0 -98 L-29 -51 L-58 -5 H-37 M0 -98 L38 -53 L53 -5 H71'
         : 'M0 -98 L-25 -47 L-32 -4 H-51 M0 -98 L24 -47 L38 -4 H57';
       const aim = actor.aim && [(x(actor.aim) + actor.aim.offset - x(actor)) / (scale * dir), (y(actor.aim) - actor.aim.height - y(actor)) / scale];
-      const arm = aim ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q${aim[0] * 0.43} ${Math.min(top + 55, aim[1] - 14)} ${aim[0]} ${aim[1]}`
+      const arm = aim ? `M${shoulder} ${top} Q-27 ${top + 24} -20 ${body - 10} M${shoulder} ${top} Q${shoulder + (aim[0] - shoulder) * 0.43} ${Math.min(top + 55, aim[1] - 14)} ${aim[0]} ${aim[1]}`
         : actor.pose === 'hips' && !held.length ? `M0 ${top} L-52 ${top + 49} L-14 ${body - 4} M0 ${top} L51 ${top + 48} L17 ${body - 2}`
         : held.length || ['reach', 'pull', 'unlock'].includes(actor.pose) ? `M0 ${top} Q-27 ${top + 24} -20 ${body - 10} M0 ${top} Q25 ${top + 38} 42 ${seated ? -81 : -140}`
         : `M0 ${top} Q-35 ${top + 35} -33 ${body - 8} M0 ${top} Q32 ${top + 29} 34 ${body - 5}`;
@@ -247,17 +294,24 @@
         faceProfile.head === 'long' ? '<ellipse rx="42" ry="48"/>' : '<ellipse rx="47" ry="44"/>';
       const hair = hairPath ? `<path d="${hairPath}" fill="${hairColors[faceProfile.hairColor]}" stroke-width="4"/>` : '';
       const beard = faceProfile.beard ? '<path d="M-29 22 Q0 52 29 22 Q24 45 0 47 Q-24 44 -29 22Z" fill="#594238" stroke-width="2.8"/>' : '';
-      const suit = faceProfile.suit ? `<g stroke-width="3"><path d="M-28 -3 L-21 58H23L28 -3Z" fill="${color}"/><path d="M-12 -3 L0 38L12 -3Z" fill="#fff6e6"/><path d="M-4 5h8l2 27-6 8-6-8Z" fill="#b1483d"/></g>` : '';
-      const scarf = '<path d="M-15 -3 Q0 4 15 -3 L14 7 Q1 14 -12 7Z M9 8L20 24 29 20 17 3Z" fill="' + color + '" stroke-width="3"/>';
+      const torsoLength = Math.hypot(shoulder, body - top);
+      const tilt = Math.atan2(shoulder, body - top) * 180 / Math.PI;
+      const hem = Math.max(40, torsoLength - 4);
+      const torso = faceProfile.suit
+        ? `<path d="M-23 0Q-27 4-26 14L-20 ${hem}Q0 ${hem + 5} 20 ${hem}L26 14Q26 4 23 0Z" fill="${color}"/>
+          <path d="M-10 1L0 30L10 1" fill="#f7efe5"/><path d="M-3 5h6l2 22-5 5-5-5Z" fill="#a1453b"/>
+          <path d="M-20 6l9 11m31-11-9 11" stroke="#62738a" stroke-width="2"/><circle cy="${hem - 10}" r="1.7" fill="#c2cad0" stroke="none"/>`
+        : `<path d="M-20 1Q-24 2-24 12L-19 ${hem}Q0 ${hem + 4} 19 ${hem}L24 12Q24 2 20 1Z" fill="${color}"/>
+          <path d="M-9 1Q0 12 9 1" stroke="#fff6e6" stroke-width="2.5"/><path d="M-15 ${hem - 7}Q0 ${hem - 4} 15 ${hem - 7}" stroke="#211b1b" stroke-opacity=".35" stroke-width="2"/>`;
       const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity=".21"/>
         <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale})" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-          <path d="${legs} M0 ${body} L${shoulder} ${top} ${shoulder ? '' : arm}"/>
-          ${shoulder ? `<path d="M${shoulder} ${top} q30 15 33 52 M${shoulder} ${top} Q25 -83 10 -76"/>` : ''}
+          <path d="${legs} M0 ${body} L${shoulder} ${top} ${shoulder && !aim ? '' : arm}"/>
+          ${shoulder && !aim ? `<path d="M${shoulder} ${top} q30 15 33 52 M${shoulder} ${top} Q25 -83 10 -76"/>` : ''}
           <g transform="translate(${shoulder} ${top - 40}) rotate(${bending * 21})">
             <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
             <circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
-          </g><g transform="translate(${shoulder} ${top})">${suit || scarf}</g>
+          </g><g transform="translate(${shoulder} ${top}) rotate(${tilt})" stroke-width="3.5">${torso}</g>
         </g>${held.map(prop => propAt(prop, actor, scale)).join('')}`;
       layers.push({ floor: actor.floor, svg: drawing });
     }

@@ -2,6 +2,8 @@
 
 ## Cách vẽ hiện tại
 
+- Tạo dự án mới không cần đặt số tranh hoặc số phút. Web chia lời kể theo hành động, thay đổi nhân vật, nơi chốn và kết quả nhìn thấy được. Mặc định dùng nguyên văn. Với ý tưởng ngắn, bỏ chọn giữ nguyên văn để Gemini viết lời kể trước khi chia. Có giọng đọc thì thời lượng cảnh theo tệp âm thanh và một khoảng nghỉ ngắn. Tắt giọng đọc thì dùng ước lượng theo chữ.
+- Tranh hỗ trợ đặt bi xuống sàn, viên bi lăn qua chân người, cúi tìm và hai người kéo ghế. Khi lời kể có người đang làm động tác, web giữ người và đạo cụ ngay cả khi bố cục Gemini gắn nhầm loại cảnh. Bấm **Xem chuyển động** dưới tranh để phát động tác thử. Dùng **Vẽ lại nhân vật** trên dự án cũ để cập nhật động tác và áo.
 - Nhân vật SVG có hồ sơ tóc, dáng mặt, kính, râu, vóc dáng và trang phục theo từng vai. Với người thật được nhận diện, công cụ tìm chân dung Wikipedia theo tên rồi dùng Gemini rút nét ngoại hình nếu có ảnh phù hợp. Cảnh có động tác đã hỗ trợ dùng lớp SVG theo thời gian đọc, áp dụng cả lúc xem trước và xuất video.
 - Các nhịp thử gồm cúi tìm, viên bi lăn, kéo ghế, mở tủ, nhặt và trao đồ. Những hành động chưa có mẫu dùng bố cục và tư thế tĩnh. Các đồ vật chuyển động được vẽ riêng để nền tránh vẽ trùng.
 - Web dùng một luồng duy nhất. Gemini chia câu chuyện theo thứ tự, khóa vai nhân vật và trả bố cục từng cảnh. Cloudflare vẽ bối cảnh. Nhân vật, bóng và đạo cụ tương tác được vẽ bằng SVG rồi ghép lên nền.
