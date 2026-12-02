@@ -26,7 +26,8 @@
     const i = [...name].reduce((n, char) => (n * 31 + char.codePointAt(0)) >>> 0, 0);
     const trump = /donald trump|^trump$/i.test(name);
     const sample = info.profile || {};
-    const baby=/sơ sinh|newborn|infant|baby/iu.test(name+' '+visual);
+    const identity=visual.split('=')[1]?.trim().split(/[:(]/)[0]||name;
+    const baby=/^(?:em bé|bé sơ sinh|trẻ sơ sinh|newborn|infant|baby)(?:$| )/iu.test(identity);
     const mother=/^(?:mẹ|bà mẹ|mother|mom)(?: |$)/iu.test(name)||/= *(?:mẹ|mother|mom)[: (]/iu.test(visual);
     const hair = (hairOptions.includes(sample.hair) && sample.hair) || (trump ? 'swept' :
       baby || /bald|hói/i.test(visual) ? 'bald' : /long hair|tóc dài/i.test(visual) ? 'long' :
@@ -34,7 +35,7 @@
     const hairColor = Object.hasOwn(hairColors, sample.hairColor) ? sample.hairColor :
       trump || /blond|tóc vàng/i.test(visual) ? 'blonde' : /gray hair|grey hair|white hair|tóc bạc/i.test(visual) ? 'gray' : 'dark';
     const head = headOptions.includes(sample.head) ? sample.head : trump ? 'square' : headOptions[i % headOptions.length];
-    const child = /\bbé\b|cậu bé|cô bé|child|young boy|young girl|little boy|little girl|^bé /iu.test(name + ' ' + visual) ||
+    const child = /\bbé\b|cậu bé|cô bé|child|young boy|young girl|little boy|little girl|^bé /iu.test(identity) ||
       /\b(child|kid|boy|girl)\b|trẻ em/iu.test(visual);
     const suit = trump || /\bsuit\b|vest/i.test(visual);
     const cloth = suit ? 'suit' : Object.keys(outfits).slice(1).find(color => new RegExp('\\b' + color + '\\s+(?:shirt|hoodie|dress|jacket|coat|sweater|blouse)', 'i').test(visual));
@@ -159,7 +160,7 @@
       const personCue = chosen.length === 1 || index === 0 ? narration + ' ' + brief.split('\n')[0] : '';
       const inferredPose = /chống hông|hands on hips/iu.test(personCue) ? 'hips' : /ngồi|\bsits?\b/iu.test(personCue) ? 'sit' : /đi bộ|\bwalks?\b/iu.test(personCue) ? 'walk' : 'stand';
       const childScale = profile(cast[role], role).child ? 0.66 : 1;
-      const defaultSize = size * (chosen.length > 3 ? 0.67 : chosen.length === 3 ? 0.84 : 1) * childScale;
+      const defaultSize = (scene.direction ? 1 : size) * (chosen.length > 3 ? 0.67 : chosen.length === 3 ? 0.84 : 1) * childScale;
       return {
         role, x: bounded(actor.x, x, ...edges), floor: bounded(actor.floor, chosen.length === 1 ? 84 : 81 + 5 * (index % 2), 70, 91),
         scale: profile(cast[role],role).baby?.29:bounded(actor.scale, defaultSize, 0.48, Math.min(chosen.length > 3 ? 0.88 : 1.28, childScale < 1 ? 0.82 : 1.28)),
@@ -270,24 +271,41 @@
       const size = a && ['gift','gift-ribbon','box'].includes(prop.type) ? Math.min(prop.scale,1.1*scale) : prop.scale;
       if (a && prop.type === 'gift-ribbon') py -= 22*scale;
       if(a && prop.effect?.grab){px-=prop.effect.grab[0]*size;py-=prop.effect.grab[1]*size;}
+      if(prop.type==='conveyor'&&!a&&!prop.effect?.paths?.length){
+        const ends=layout.props.filter(p=>['printer','safe'].includes(p.type)&&Math.abs(p.floor-prop.floor)<6)
+          .sort((l,r)=>l.x-r.x);
+        if(ends.length===2&&ends[0].x<prop.x&&ends[1].x>prop.x){
+          const edge=p=>(p.type==='printer'?91:78)*p.scale;
+          const left=x(ends[0])+edge(ends[0]),right=x(ends[1])-edge(ends[1]);
+          if(right>left) return `<g transform="translate(${(right+left)/2} 0) scale(${(right-left)/(242*size)} 1)">${drawProp(prop.type,0,py,size,stageWidth,prop.effect)}</g>`;
+        }
+      }
       return drawProp(prop.type,px,py,size,stageWidth,prop.effect);
     };
-    const layers = layout.props.filter(p => !p.hand).map(p => ({ floor: p.floor + (p.order || 0) * 0.01,
+    const layers = layout.props.filter(p => !p.hand&&!p.painted).map(p => ({ floor: (p.type==='pool'?0:p.floor) + (p.order || 0) * 0.01,
       svg: Number.isFinite(p.alpha) ? `<g opacity="${Math.min(1, p.alpha)}">${propAt(p)}</g>` : propAt(p) }));
     for (const actor of layout.actors) {
       const faceProfile = profile(cast[actor.role], actor.role);
+      if(actor.age==='elder') faceProfile.hairColor='gray';
+      if(actor.age==='baby'){faceProfile.hair='bald';faceProfile.beard=false;faceProfile.suit=false;}
+      if(actor.shock>.02) layers.push({floor:actor.floor+2,svg:`<g transform="translate(${x(actor)} ${y(actor)}) scale(${actor.scale})" opacity="${actor.shock}" fill="#fff797" stroke="#65dafa" stroke-width="4">
+        <path d="M-88-260l18 71-24 2 38 74-14-52 27-3Z M98-220l-37 65 25 2-36 65 57-81-25-2Z"/></g>`});
+      if(actor.wet) layers.push({floor:actor.floor+.2,svg:`<g transform="translate(${x(actor)} ${y(actor)}) scale(${actor.scale})">
+        <ellipse cy="-25" rx="75" ry="32" fill="#43b5c4"/><path d="M-70-39q22-22 40-18m8 0h29m31 3q35 8 38 23M-46-8q44 13 95-2" stroke="#c3f8ed" stroke-width="4" fill="none"/></g>`});
+      if(actor.splash>.02) layers.push({floor:actor.floor+1,svg:`<g transform="translate(${x(actor)} ${y(actor)}) scale(${actor.splash})" fill="#7cdce4" stroke="#dcffff" stroke-width="4"><ellipse rx="130" ry="19"/><path d="M-76 0Q-108-88-144-100Q-67-84-28-20L0-5Q80-92 113-87L54 0"/><circle cx="-100" cy="-121" r="7"/><circle cx="123" cy="-104" r="9"/></g>`});
       const color = outfits[faceProfile.cloth] || colors[roles.indexOf(actor.role)] || colors.at(-1);
       const dir = actor.facing === 'left' ? -1 : 1;
       const scale = actor.scale * (layout.actors.length > 3 && height > width ? 0.76 : 1);
       const held = layout.props.filter(p => p.hand === actor.role);
-      const seated = actor.pose === 'sit' || actor.pose === 'kneel';
+      const infant=actor.age==='baby'||(!actor.age&&faceProfile.baby);
+      const seated = infant || actor.pose === 'sit' || actor.pose === 'kneel';
       const clock=phase*(layout.seconds||3)+roles.indexOf(actor.role)*.57;
       const clip=layout.reference;
       const rig=clip?.role===actor.role && clip.frames?.length
         ? clip.frames[Math.round(phase*(clip.frames.length-1))] : actor.rig||{};
       const angle=actor.aim||held.length&&!actor.rig?.near?0:actor.rig?.angle||0;
       const bob=Math.abs(actor.stride||0)*4;
-      const body = seated ? -54 : -98;
+      const body = infant?-34:seated ? -54 : -98;
       const bending = actor.pose === 'bend' ? Math.max(0.15, actor.bend ?? 0.8) : 0;
       const top = (seated ? -111 : -181 + bending * 61)+Math.sin(clock*3)*1.6-bob+(rig.crouch||0);
       const shoulder = bending*68+(actor.acting||0)+Math.sin(clock*2)*1.4+(rig.lean||0);
@@ -305,7 +323,7 @@
           actor.pose==='walk'?[side*stride*40,-4-Math.max(0,side*stride)*9]:[side*25,-4];
         return chain(side*6,body,end,seated?42:49,1)+'h15';
       };
-      const legs=foot(1)+foot(-1);
+      const legs=infant?'M-9-33 Q-46-24-29-8h12 M9-33 Q46-24 29-8h12':foot(1)+foot(-1);
       const location = (actor.aim || held.length) ? handPoint(actor,held[0],scale) : null;
       const nearHand = location ? angle && actor.rig?.near ? actor.rig.near :
         [(location[0]-x(actor))/(dir*scale),(location[1]-y(actor))/scale]
@@ -342,12 +360,13 @@
           <path d="M-20 6l9 11m31-11-9 11" stroke="#62738a" stroke-width="2"/><circle cy="${hem - 10}" r="1.7" fill="#c2cad0" stroke="none"/>`
         : `<path d="M-20 1Q-24 2-24 12L-19 ${hem}Q0 ${hem + 4} 19 ${hem}L24 12Q24 2 20 1Z" fill="${color}"/>
           <path d="M-9 1Q0 12 9 1" stroke="#fff6e6" stroke-width="2.5"/><path d="M-15 ${hem - 7}Q0 ${hem - 4} 15 ${hem - 7}" stroke="#211b1b" stroke-opacity=".35" stroke-width="2"/>`;
-      const drawing = `<ellipse cx="${x(actor)}" cy="${y(actor) + 2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity="${actor.carrier?0:.21}"/>
+      const drawing = `<ellipse cx="${x(actor)}" cy="${actor.floor*height/(100*unit)+2}" rx="${58 * scale}" ry="${10 * scale}" fill="#402b25" opacity="${actor.carrier?0:.21}"/>
         <g transform="translate(${x(actor)} ${y(actor)}) scale(${dir * scale} ${scale}) rotate(${angle} 0 -98)" fill="none" stroke="#211b1b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
           <path d="${legs} M0 ${body} L${shoulder} ${top}"/>
           ${arm(-1,farHand)}${palm(farHand)}
-          <g transform="translate(${shoulder} ${top - 40 - Math.abs(actor.laugh || 0) * 9}) rotate(${Math.sin(clock)*1.8+(actor.aim?Math.max(-21,Math.min(18,(nearHand[1]+160)*.26)):0)+bending * 21 + (actor.laugh || 0) * 8})">
+          <g transform="translate(${shoulder} ${top - (infant?60:40) - Math.abs(actor.laugh || 0) * 9}) rotate(${Math.sin(clock)*1.8+(actor.aim?Math.max(-21,Math.min(18,(nearHand[1]+160)*.26)):0)+bending * 21 + (actor.laugh || 0) * 8}) scale(${infant?1.42:1})">
             <g fill="${faceProfile.warm ? '#f3d3aa' : '#fff6e6'}" stroke-width="6.5">${head}</g>${hair}${beard}
+            ${infant?'<path d="M-7-40q20 4 10 15q-8 5-10-3" stroke-width="3"/><path d="M-30 10h9m41 0h9" stroke="#efa992" stroke-width="6"/>':''}
             <g transform="translate(4 0) scale(1 ${phase<.96&&clock%3.2>2.98?.16:1})"><circle cx="-16" cy="1" r="4.5" fill="#211b1b" stroke="none"/><circle cx="16" cy="1" r="4.5" fill="#211b1b" stroke="none"/></g>
             <g stroke-width="4.7">${brows}<path d="${mouth}"/>${glasses}${anger}</g>
           </g><g transform="translate(${shoulder} ${top}) rotate(${tilt})" stroke-width="3.5">${torso}</g>
@@ -359,6 +378,11 @@
         const gripSvg = `<circle cx="${location[0]}" cy="${location[1]}" r="${6*scale}" fill="#f3d3aa" stroke="#211b1b" stroke-width="${2.4*scale}"/>`;
         layers.push({ floor: Math.max(actor.floor,actor.aim?.floor || 0)+0.025, svg: gripSvg });
       }
+    }
+    const p=layout.direction;
+    if(p?.baseLight&&p.light!==p.baseLight){
+      const color=p.light==='night'?'#152550':p.light==='evening'?'#f08e50':'#fff1cd';
+      layers.push({floor:999,svg:`<rect width="${stageWidth}" height="${height/unit}" fill="${color}" opacity="${p.light==='night'?.48:.22}"/>`});
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g transform="scale(${unit})">${layers.sort((a, b) => a.floor - b.floor).map(layer => layer.svg).join('')}</g></svg>`;
   }

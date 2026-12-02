@@ -227,6 +227,14 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 
 <div class="box" id="galBox" hidden>
   <b>🖼 Xem trước tranh</b>
+  <details id="replanPanel" style="margin:12px 0">
+    <summary>Dựng lại bố cục các cảnh đã chọn</summary>
+    <label for="replanRange">Số cảnh hoặc khoảng cảnh</label>
+    <input id="replanRange" placeholder="1-12, 40-42" style="max-width:260px">
+    <button type="button" class="w sm" onclick="rebuildShots()">Dựng lại</button>
+    <p class="hint">Gemini đọc toàn truyện. Chỉ thay hình và bố cục các cảnh đã chọn, giữ lời và giọng đọc. Nền mới có thể dùng hạn mức Cloudflare.</p>
+    <p id="replanStatus" role="status"></p>
+  </details>
   <p class="hint">Mở Chỉnh nhân vật và nền để sửa biểu cảm, tư thế, vị trí hoặc mô tả nền. Bấm Vẽ lại nhân vật hoặc Đổi nền AI để áp dụng. Khi ưng, bấm nút bên dưới để tạo giọng đọc và video.</p>
   <div id="gal" class="gal"></div>
   <button id="mkBtn" onclick="makeVideo()">✅ Ưng rồi, tạo giọng đọc và video</button>
@@ -250,7 +258,12 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
   </label>
   <button onclick="play(1)">🎬 Xuất video</button>
   <div style="margin:10px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-    <label><input type="checkbox" id="musicOn" checked onchange="saveSet()"> 🎵 Nhạc nền tự tạo</label>
+    <label><input type="checkbox" id="musicOn" checked onchange="saveSet()"> Nhạc nền</label>
+    <button type="button" class="w sm" onclick="if(!projectBusy()) $('soundFile').click()">Chọn nhạc từ máy</button>
+    <input type="file" hidden id="soundFile"  accept="audio/*,.mp3,.wav,.m4a,.ogg" onchange="chooseSoundtrack(this.files[0]);this.value=''">
+    <span id="soundName" style="overflow-wrap:anywhere" role="status">Nhạc tự tạo</span>
+    <button id="soundReset" type="button" class="w sm" hidden onclick="chooseSoundtrack(null)">Dùng nhạc tự tạo</button>
+    <small>Bấm Xem thử để nghe cùng giọng đọc. Nhạc từ máy lặp nếu ngắn và nhỏ dần ở cuối video.</small>
     <label>Âm lượng <input type="range" id="musicVol" min="0" max="100" value="50" style="width:120px;vertical-align:middle" onchange="saveSet()"></label>
     <label>Tâm trạng
       <select id="musicMood" onchange="saveSet()">
@@ -318,9 +331,9 @@ dialog{width:min(520px,calc(100% - 32px));max-height:90vh;border:2px solid #111;
 "use strict";var Mp4Muxer=(()=>{var e=Object.defineProperty,t=Object.getOwnPropertyDescriptor,i=Object.getOwnPropertyNames,s=Object.prototype.hasOwnProperty,a=(e,t,i)=>{if(!t.has(e))throw TypeError("Cannot "+i)},r=(e,t,i)=>(a(e,t,"read from private field"),i?i.call(e):t.get(e)),n=(e,t,i)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,i)},o=(e,t,i,s)=>(a(e,t,"write to private field"),s?s.call(e,i):t.set(e,i),i),h=(e,t,i)=>(a(e,t,"access private method"),i),l={};((t,i)=>{for(var s in i)e(t,s,{get:i[s],enumerable:!0})})(l,{ArrayBufferTarget:()=>Me,FileSystemWritableFileStreamTarget:()=>Oe,Muxer:()=>It,StreamTarget:()=>We});var d,f,u,m,p,c,w,g,b=new Uint8Array(8),y=new DataView(b.buffer),k=e=>[(e%256+256)%256],T=e=>(y.setUint16(0,e,!1),[b[0],b[1]]),C=e=>(y.setUint32(0,e,!1),[b[1],b[2],b[3]]),v=e=>(y.setUint32(0,e,!1),[b[0],b[1],b[2],b[3]]),S=e=>(y.setUint32(0,Math.floor(e/2**32),!1),y.setUint32(4,e,!1),[b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]),x=e=>(y.setInt16(0,256*e,!1),[b[0],b[1]]),z=e=>(y.setInt32(0,65536*e,!1),[b[0],b[1],b[2],b[3]]),E=e=>(y.setInt32(0,2**30*e,!1),[b[0],b[1],b[2],b[3]]),A=(e,t=!1)=>{let i=Array(e.length).fill(null).map((t,i)=>e.charCodeAt(i));return t&&i.push(0),i},M=e=>e&&e[e.length-1],W=e=>{let t;for(let i of e)(!t||i.presentationTimestamp>t.presentationTimestamp)&&(t=i);return t},O=(e,t,i=!0)=>{let s=e*t;return i?Math.round(s):s},B=e=>{let t=e*(Math.PI/180),i=Math.cos(t),s=Math.sin(t);return[i,s,0,-s,i,0,0,0,1]},U=B(0),j=e=>[z(e[0]),z(e[1]),E(e[2]),z(e[3]),z(e[4]),E(e[5]),z(e[6]),z(e[7]),E(e[8])],D=e=>e?"object"!=typeof e?e:Array.isArray(e)?e.map(D):Object.fromEntries(Object.entries(e).map(([e,t])=>[e,D(t)])):e,R=e=>e>=0&&e<2**32,I=(e,t,i)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:i}),N=(e,t,i,s,a)=>I(e,[k(t),C(i),s??[]],a),V=e=>({type:"mdat",largeSize:e}),L=(e,t,i=!1)=>I("moov",null,[F(t,e),...e.map(e=>$(e,t)),i?me(e):null]),F=(e,t)=>{let i=O(Math.max(0,...t.filter(e=>e.samples.length>0).map(e=>{const t=W(e.samples);return t.presentationTimestamp+t.duration})),Ut),s=Math.max(...t.map(e=>e.id))+1,a=!R(e)||!R(i),r=a?S:v;return N("mvhd",+a,0,[r(e),r(e),v(Ut),r(i),z(1),x(1),Array(10).fill(0),j(U),Array(24).fill(0),v(s)])},$=(e,t)=>I("trak",null,[P(e,t),H(e,t)]),P=(e,t)=>{let i,s=W(e.samples),a=O(s?s.presentationTimestamp+s.duration:0,Ut),r=!R(t)||!R(a),n=r?S:v;return i="video"===e.info.type?"number"==typeof e.info.rotation?B(e.info.rotation):e.info.rotation:U,N("tkhd",+r,3,[n(t),n(t),v(e.id),v(0),n(a),Array(8).fill(0),T(0),T(0),x("audio"===e.info.type?1:0),T(0),j(i),z("video"===e.info.type?e.info.width:0),z("video"===e.info.type?e.info.height:0)])},H=(e,t)=>I("mdia",null,[_(e,t),q("video"===e.info.type?"vide":"soun"),G(e)]),_=(e,t)=>{let i=W(e.samples),s=O(i?i.presentationTimestamp+i.duration:0,e.timescale),a=!R(t)||!R(s),r=a?S:v;return N("mdhd",+a,0,[r(t),r(t),v(e.timescale),r(s),T(21956),T(0)])},q=e=>N("hdlr",0,0,[A("mhlr"),A(e),v(0),v(0),v(0),A("mp4-muxer-hdlr",!0)]),G=e=>I("minf",null,["video"===e.info.type?J():K(),Q(),Z(e)]),J=()=>N("vmhd",0,1,[T(0),T(0),T(0),T(0)]),K=()=>N("smhd",0,0,[T(0),T(0)]),Q=()=>I("dinf",null,[X()]),X=()=>N("dref",0,0,[v(1)],[Y()]),Y=()=>N("url ",0,1),Z=e=>{const t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some(e=>0!==e.sampleCompositionTimeOffset);return I("stbl",null,[ee(e),oe(e),he(e),le(e),de(e),fe(e),t?ue(e):null])},ee=e=>N("stsd",0,0,[v(1)],["video"===e.info.type?te(Se[e.info.codec],e):ne(ze[e.info.codec],e)]),te=(e,t)=>{return I(e,[Array(6).fill(0),T(1),T(0),T(0),Array(12).fill(0),T(t.info.width),T(t.info.height),v(4718592),v(4718592),v(0),T(1),Array(32).fill(0),T(24),(i=65535,y.setInt16(0,i,!1),[b[0],b[1]])],[xe[t.info.codec](t),t.info.decoderConfig.colorSpace?re(t):null]);var i},ie={bt709:1,bt470bg:5,smpte170m:6},se={bt709:1,smpte170m:6,"iec61966-2-1":13},ae={rgb:0,bt709:1,bt470bg:5,smpte170m:6},re=e=>I("colr",[A("nclx"),T(ie[e.info.decoderConfig.colorSpace.primaries]),T(se[e.info.decoderConfig.colorSpace.transfer]),T(ae[e.info.decoderConfig.colorSpace.matrix]),k((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),ne=(e,t)=>I(e,[Array(6).fill(0),T(1),T(0),T(0),v(0),T(t.info.numberOfChannels),T(16),T(0),T(0),z(t.info.sampleRate)],[Ee[t.info.codec](t)]),oe=e=>N("stts",0,0,[v(e.timeToSampleTable.length),e.timeToSampleTable.map(e=>[v(e.sampleCount),v(e.sampleDelta)])]),he=e=>{if(e.samples.every(e=>"key"===e.type))return null;let t=[...e.samples.entries()].filter(([,e])=>"key"===e.type);return N("stss",0,0,[v(t.length),t.map(([e])=>v(e+1))])},le=e=>N("stsc",0,0,[v(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map(e=>[v(e.firstChunk),v(e.samplesPerChunk),v(1)])]),de=e=>N("stsz",0,0,[v(0),v(e.samples.length),e.samples.map(e=>v(e.size))]),fe=e=>e.finalizedChunks.length>0&&M(e.finalizedChunks).offset>=2**32?N("co64",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>S(e.offset))]):N("stco",0,0,[v(e.finalizedChunks.length),e.finalizedChunks.map(e=>v(e.offset))]),ue=e=>N("ctts",0,0,[v(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map(e=>[v(e.sampleCount),v(e.sampleCompositionTimeOffset)])]),me=e=>I("mvex",null,e.map(pe)),pe=e=>N("trex",0,0,[v(e.id),v(1),v(0),v(0),v(0)]),ce=(e,t)=>I("moof",null,[we(e),...t.map(be)]),we=e=>N("mfhd",0,0,[v(e)]),ge=e=>{let t=0,i=0,s="delta"===e.type;return i|=+s,t|=s?1:2,t<<24|i<<16},be=e=>I("traf",null,[ye(e),ke(e),Te(e)]),ye=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let i=e.currentChunk.samples[1]??e.currentChunk.samples[0],s={duration:i.timescaleUnitsToNextSample,size:i.size,flags:ge(i)};return N("tfhd",0,131128,[v(e.id),v(s.duration),v(s.size),v(s.flags)])},ke=e=>N("tfdt",1,0,[S(O(e.currentChunk.startTimestamp,e.timescale))]),Te=e=>{let t=e.currentChunk.samples.map(e=>e.timescaleUnitsToNextSample),i=e.currentChunk.samples.map(e=>e.size),s=e.currentChunk.samples.map(ge),a=e.currentChunk.samples.map(t=>O(t.presentationTimestamp-t.decodeTimestamp,e.timescale)),r=new Set(t),n=new Set(i),o=new Set(s),h=new Set(a),l=2===o.size&&s[0]!==s[1],d=r.size>1,f=n.size>1,u=!l&&o.size>1,m=h.size>1||[...h].some(e=>0!==e),p=0;return p|=1,p|=4*+l,p|=256*+d,p|=512*+f,p|=1024*+u,p|=2048*+m,N("trun",1,p,[v(e.currentChunk.samples.length),v(e.currentChunk.offset-e.currentChunk.moofOffset||0),l?v(s[0]):[],e.currentChunk.samples.map((e,r)=>{return[d?v(t[r]):[],f?v(i[r]):[],u?v(s[r]):[],m?(n=a[r],y.setInt32(0,n,!1),[b[0],b[1],b[2],b[3]]):[]];var n})])},Ce=(e,t)=>N("tfra",1,0,[v(e.id),v(63),v(e.finalizedChunks.length),e.finalizedChunks.map(i=>[S(O(i.startTimestamp,e.timescale)),S(i.moofOffset),v(t+1),v(1),v(1)])]),ve=()=>N("mfro",0,0,[v(0)]),Se={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},xe={avc:e=>e.info.decoderConfig&&I("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),hevc:e=>e.info.decoderConfig&&I("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),vp9:e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let i=t.codec.split("."),s=Number(i[1]),a=Number(i[2]),r=0+(Number(i[3])<<4)+Number(t.colorSpace.fullRange);return N("vpcC",1,0,[k(s),k(a),k(r),k(2),k(2),k(2),T(0)])},av1:()=>I("av1C",[129,0,0,0])},ze={aac:"mp4a",opus:"Opus"},Ee={aac:e=>{let t=new Uint8Array(e.info.decoderConfig.description);return N("esds",0,0,[v(58753152),k(32+t.byteLength),T(1),k(0),v(75530368),k(18+t.byteLength),k(64),k(21),C(0),v(130071),v(130071),v(92307584),k(t.byteLength),...t,v(109084800),k(1),k(2)])},opus:e=>{let t=3840,i=0;const s=e.info.decoderConfig?.description;if(s){if(s.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");const e=ArrayBuffer.isView(s)?new DataView(s.buffer,s.byteOffset,s.byteLength):new DataView(s);t=e.getUint16(10,!0),i=e.getInt16(14,!0)}return I("dOps",[k(0),k(e.info.numberOfChannels),T(t),v(e.info.sampleRate),x(i),k(0)])}},Ae=(Symbol("isTarget"),class{}),Me=class extends Ae{constructor(){super(...arguments),this.buffer=null}},We=class extends Ae{constructor(e){if(super(),this.options=e,"object"!=typeof e)throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if("function"!=typeof e.onData)throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(void 0!==e.chunked&&"boolean"!=typeof e.chunked)throw new TypeError("options.chunked, when provided, must be a boolean.");if(void 0!==e.chunkSize&&(!Number.isInteger(e.chunkSize)||e.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer.")}},Oe=class extends Ae{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(void 0!==t&&"object"!=typeof t)throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&void 0!==t.chunkSize&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},Be=class{constructor(){this.pos=0,n(this,d,new Uint8Array(8)),n(this,f,new DataView(r(this,d).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){r(this,f).setUint32(0,e,!1),this.write(r(this,d).subarray(0,4))}writeU64(e){r(this,f).setUint32(0,Math.floor(e/2**32),!1),r(this,f).setUint32(4,e,!1),this.write(r(this,d).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)r(this,f).setUint8(t%8,e.charCodeAt(t)),t%8==7&&this.write(r(this,d));e.length%8!=0&&this.write(r(this,d).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let t of e.children)t&&this.writeBox(t);let i=this.pos,s=e.size??i-t;this.seek(t),this.writeBoxHeader(e,s),this.seek(i)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children){return this.measureBoxHeader(e)+e.contents.byteLength}{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let i of e.children)i&&(t+=this.measureBox(i));return t}}};d=new WeakMap,f=new WeakMap;var Ue,je,De=class extends Be{constructor(e){super(),n(this,w),n(this,u,void 0),n(this,m,new ArrayBuffer(65536)),n(this,p,new Uint8Array(r(this,m))),n(this,c,0),o(this,u,e)}write(e){h(this,w,g).call(this,this.pos+e.byteLength),r(this,p).set(e,this.pos),this.pos+=e.byteLength,o(this,c,Math.max(r(this,c),this.pos))}finalize(){h(this,w,g).call(this,this.pos),r(this,u).buffer=r(this,m).slice(0,Math.max(r(this,c),this.pos))}};u=new WeakMap,m=new WeakMap,p=new WeakMap,c=new WeakMap,w=new WeakSet,g=function(e){let t=r(this,m).byteLength;for(;t<e;)t*=2;if(t===r(this,m).byteLength)return;let i=new ArrayBuffer(t),s=new Uint8Array(i);s.set(r(this,p),0),o(this,m,i),o(this,p,s)};var Re=class extends Be{constructor(e){super(),n(this,Ue,void 0),n(this,je,[]),o(this,Ue,e)}write(e){r(this,je).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(0===r(this,je).length)return;let e=[],t=[...r(this,je)].sort((e,t)=>e.start-t.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let i=1;i<t.length;i++){let s=e[e.length-1],a=t[i];a.start<=s.start+s.size?s.size=Math.max(s.size,a.start+a.data.byteLength-s.start):e.push({start:a.start,size:a.data.byteLength})}for(let t of e){t.data=new Uint8Array(t.size);for(let e of r(this,je))t.start<=e.start&&e.start<t.start+t.size&&t.data.set(e.data,e.start-t.start);r(this,Ue).options.onData?.(t.data,t.start)}r(this,je).length=0}finalize(){}};Ue=new WeakMap,je=new WeakMap;var Ie,Ne,Ve,Le,Fe,$e,Pe,He,_e,qe,Ge,Je=class extends Be{constructor(e){if(super(),n(this,Le),n(this,$e),n(this,He),n(this,qe),n(this,Ie,void 0),n(this,Ne,void 0),n(this,Ve,[]),o(this,Ie,e),o(this,Ne,e.options?.chunkSize??16777216),!Number.isInteger(r(this,Ne))||r(this,Ne)<1024)throw new Error("Invalid StreamTarget options: chunkSize must be an integer not smaller than 1024.")}write(e){h(this,Le,Fe).call(this,e,this.pos),h(this,qe,Ge).call(this),this.pos+=e.byteLength}finalize(){h(this,qe,Ge).call(this,!0)}};Ie=new WeakMap,Ne=new WeakMap,Ve=new WeakMap,Le=new WeakSet,Fe=function(e,t){let i=r(this,Ve).findIndex(e=>e.start<=t&&t<e.start+r(this,Ne));-1===i&&(i=h(this,He,_e).call(this,t));let s=r(this,Ve)[i],a=t-s.start,n=e.subarray(0,Math.min(r(this,Ne)-a,e.byteLength));s.data.set(n,a);let o={start:a,end:a+n.byteLength};if(h(this,$e,Pe).call(this,s,o),0===s.written[0].start&&s.written[0].end===r(this,Ne)&&(s.shouldFlush=!0),r(this,Ve).length>2){for(let e=0;e<r(this,Ve).length-1;e++)r(this,Ve)[e].shouldFlush=!0;h(this,qe,Ge).call(this)}n.byteLength<e.byteLength&&h(this,Le,Fe).call(this,e.subarray(n.byteLength),t+n.byteLength)},$e=new WeakSet,Pe=function(e,t){let i=0,s=e.written.length-1,a=-1;for(;i<=s;){let r=Math.floor(i+(s-i+1)/2);e.written[r].start<=t.start?(i=r+1,a=r):s=r-1}for(e.written.splice(a+1,0,t),(-1===a||e.written[a].end<t.start)&&a++;a<e.written.length-1&&e.written[a].end>=e.written[a+1].start;)e.written[a].end=Math.max(e.written[a].end,e.written[a+1].end),e.written.splice(a+1,1)},He=new WeakSet,_e=function(e){let t={start:Math.floor(e/r(this,Ne))*r(this,Ne),data:new Uint8Array(r(this,Ne)),written:[],shouldFlush:!1};return r(this,Ve).push(t),r(this,Ve).sort((e,t)=>e.start-t.start),r(this,Ve).indexOf(t)},qe=new WeakSet,Ge=function(e=!1){for(let t=0;t<r(this,Ve).length;t++){let i=r(this,Ve)[t];if(i.shouldFlush||e){for(let e of i.written)r(this,Ie).options.onData?.(i.data.subarray(e.start,e.end),i.start+e.start);r(this,Ve).splice(t--,1)}}};var Ke,Qe,Xe,Ye,Ze,et,tt,it,st,at,rt,nt,ot,ht,lt,dt,ft,ut,mt,pt,ct,wt,gt,bt,yt,kt,Tt,Ct,vt,St,xt,zt,Et,At,Mt,Wt,Ot,Bt=class extends Je{constructor(e){super(new We({onData:(t,i)=>e.stream.write({type:"write",data:t,position:i}),chunkSize:e.options?.chunkSize}))}},Ut=1e3,jt=["avc","hevc","vp9","av1"],Dt=["aac","opus"],Rt=["strict","offset","cross-track-offset"],It=class{constructor(e){if(n(this,ot),n(this,lt),n(this,ft),n(this,mt),n(this,ct),n(this,gt),n(this,yt),n(this,Tt),n(this,vt),n(this,xt),n(this,Et),n(this,Mt),n(this,Ke,void 0),n(this,Qe,void 0),n(this,Xe,void 0),n(this,Ye,void 0),n(this,Ze,null),n(this,et,null),n(this,tt,Math.floor(Date.now()/1e3)+2082844800),n(this,it,[]),n(this,st,1),n(this,at,[]),n(this,rt,[]),n(this,nt,!1),h(this,ot,ht).call(this,e),e.video=D(e.video),e.audio=D(e.audio),e.fastStart=D(e.fastStart),this.target=e.target,o(this,Ke,{firstTimestampBehavior:"strict",...e}),e.target instanceof Me)o(this,Qe,new De(e.target));else if(e.target instanceof We)o(this,Qe,e.target.options?.chunked?new Je(e.target):new Re(e.target));else{if(!(e.target instanceof Oe))throw new Error(`Invalid target: ${e.target}`);o(this,Qe,new Bt(e.target))}h(this,mt,pt).call(this),h(this,lt,dt).call(this)}addVideoChunk(e,t,i,s){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&"object"!=typeof t)throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(void 0!==s&&!Number.isFinite(s))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let a=new Uint8Array(e.byteLength);e.copyTo(a),this.addVideoChunkRaw(a,e.type,i??e.timestamp,e.duration,t,s)}addVideoChunkRaw(e,t,i,s,a,n){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(void 0!==n&&!Number.isFinite(n))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(h(this,Mt,Wt).call(this),!r(this,Ke).video)throw new Error("No video track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,Ze).samples.length===r(this,Ke).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedVideoChunks}).`);let o=h(this,gt,bt).call(this,r(this,Ze),e,t,i,s,a,n);if("fragmented"===r(this,Ke).fastStart&&r(this,et)){for(;r(this,rt).length>0&&r(this,rt)[0].decodeTimestamp<=o.decodeTimestamp;){let e=r(this,rt).shift();h(this,yt,kt).call(this,r(this,et),e)}o.decodeTimestamp<=r(this,et).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,Ze),o):r(this,at).push(o)}else h(this,yt,kt).call(this,r(this,Ze),o)}addAudioChunk(e,t,i){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&"object"!=typeof t)throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(void 0!==i&&(!Number.isFinite(i)||i<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let s=new Uint8Array(e.byteLength);e.copyTo(s),this.addAudioChunkRaw(s,e.type,i??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,i,s,a){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if("key"!==t&&"delta"!==t)throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(i)||i<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(s)||s<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&"object"!=typeof a)throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(h(this,Mt,Wt).call(this),!r(this,Ke).audio)throw new Error("No audio track declared.");if("object"==typeof r(this,Ke).fastStart&&r(this,et).samples.length===r(this,Ke).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${r(this,Ke).fastStart.expectedAudioChunks}).`);let n=h(this,gt,bt).call(this,r(this,et),e,t,i,s,a);if("fragmented"===r(this,Ke).fastStart&&r(this,Ze)){for(;r(this,at).length>0&&r(this,at)[0].decodeTimestamp<=n.decodeTimestamp;){let e=r(this,at).shift();h(this,yt,kt).call(this,r(this,Ze),e)}n.decodeTimestamp<=r(this,Ze).lastDecodeTimestamp?h(this,yt,kt).call(this,r(this,et),n):r(this,rt).push(n)}else h(this,yt,kt).call(this,r(this,et),n)}finalize(){if(r(this,nt))throw new Error("Cannot finalize a muxer more than once.");if("fragmented"===r(this,Ke).fastStart){for(let e of r(this,at))h(this,yt,kt).call(this,r(this,Ze),e);for(let e of r(this,rt))h(this,yt,kt).call(this,r(this,et),e);h(this,xt,zt).call(this,!1)}else r(this,Ze)&&h(this,vt,St).call(this,r(this,Ze)),r(this,et)&&h(this,vt,St).call(this,r(this,et));let e=[r(this,Ze),r(this,et)].filter(Boolean);if("in-memory"===r(this,Ke).fastStart){let t;for(let i=0;i<2;i++){let i=L(e,r(this,tt)),s=r(this,Qe).measureBox(i);t=r(this,Qe).measureBox(r(this,Ye));let a=r(this,Qe).pos+s+t;for(let e of r(this,it)){e.offset=a;for(let{data:i}of e.samples)a+=i.byteLength,t+=i.byteLength}if(a<2**32)break;t>=2**32&&(r(this,Ye).largeSize=!0)}let i=L(e,r(this,tt));r(this,Qe).writeBox(i),r(this,Ye).size=t,r(this,Qe).writeBox(r(this,Ye));for(let e of r(this,it))for(let t of e.samples)r(this,Qe).write(t.data),t.data=null}else if("fragmented"===r(this,Ke).fastStart){let t=r(this,Qe).pos,i=(e=>I("mfra",null,[...e.map(Ce),ve()]))(e);r(this,Qe).writeBox(i);let s=r(this,Qe).pos-t;r(this,Qe).seek(r(this,Qe).pos-4),r(this,Qe).writeU32(s)}else{let t=r(this,Qe).offsets.get(r(this,Ye)),i=r(this,Qe).pos-t;r(this,Ye).size=i,r(this,Ye).largeSize=i>=2**32,r(this,Qe).patchBox(r(this,Ye));let s=L(e,r(this,tt));if("object"==typeof r(this,Ke).fastStart){r(this,Qe).seek(r(this,Xe)),r(this,Qe).writeBox(s);let e=t-r(this,Qe).pos;r(this,Qe).writeBox({type:"free",size:e})}else r(this,Qe).writeBox(s)}h(this,Et,At).call(this),r(this,Qe).finalize(),o(this,nt,!0)}};return Ke=new WeakMap,Qe=new WeakMap,Xe=new WeakMap,Ye=new WeakMap,Ze=new WeakMap,et=new WeakMap,tt=new WeakMap,it=new WeakMap,st=new WeakMap,at=new WeakMap,rt=new WeakMap,nt=new WeakMap,ot=new WeakSet,ht=function(e){if("object"!=typeof e)throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof Ae))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!jt.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);const t=e.video.rotation;if("number"==typeof t&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(9!==t.length||t.some(e=>"number"!=typeof e)))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(void 0!==e.video.frameRate&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!Dt.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!Rt.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if("object"==typeof e.fastStart){if(e.video){if(void 0===e.fastStart.expectedVideoChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(void 0===e.fastStart.expectedAudioChunks)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.")},lt=new WeakSet,dt=function(){var e;if(r(this,Qe).writeBox((e={holdsAvc:"avc"===r(this,Ke).video?.codec,fragmented:"fragmented"===r(this,Ke).fastStart}).fragmented?I("ftyp",[A("iso5"),v(512),A("iso5"),A("iso6"),A("mp41")]):I("ftyp",[A("isom"),v(512),A("isom"),e.holdsAvc?A("avc1"):[],A("mp41")])),o(this,Xe,r(this,Qe).pos),"in-memory"===r(this,Ke).fastStart)o(this,Ye,V(!1));else if("fragmented"===r(this,Ke).fastStart);else{if("object"==typeof r(this,Ke).fastStart){let e=h(this,ft,ut).call(this);r(this,Qe).seek(r(this,Qe).pos+e)}o(this,Ye,V(!0)),r(this,Qe).writeBox(r(this,Ye))}h(this,Et,At).call(this)},ft=new WeakSet,ut=function(){if("object"!=typeof r(this,Ke).fastStart)return;let e=0,t=[r(this,Ke).fastStart.expectedVideoChunks,r(this,Ke).fastStart.expectedAudioChunks];for(let i of t)i&&(e+=8*Math.ceil(2/3*i),e+=4*i,e+=12*Math.ceil(2/3*i),e+=4*i,e+=8*i);return e+=4096,e},mt=new WeakSet,pt=function(){if(r(this,Ke).video&&o(this,Ze,{id:1,info:{type:"video",codec:r(this,Ke).video.codec,width:r(this,Ke).video.width,height:r(this,Ke).video.height,rotation:r(this,Ke).video.rotation??0,decoderConfig:null},timescale:r(this,Ke).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),r(this,Ke).audio&&(o(this,et,{id:r(this,Ke).video?2:1,info:{type:"audio",codec:r(this,Ke).audio.codec,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate,decoderConfig:null},timescale:r(this,Ke).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),"aac"===r(this,Ke).audio.codec)){let e=h(this,ct,wt).call(this,2,r(this,Ke).audio.sampleRate,r(this,Ke).audio.numberOfChannels);r(this,et).info.decoderConfig={codec:r(this,Ke).audio.codec,description:e,numberOfChannels:r(this,Ke).audio.numberOfChannels,sampleRate:r(this,Ke).audio.sampleRate}}},ct=new WeakSet,wt=function(e,t,i){let s=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),a=i,r="";r+=e.toString(2).padStart(5,"0"),r+=s.toString(2).padStart(4,"0"),15===s&&(r+=t.toString(2).padStart(24,"0")),r+=a.toString(2).padStart(4,"0");let n=8*Math.ceil(r.length/8);r=r.padEnd(n,"0");let o=new Uint8Array(r.length/8);for(let e=0;e<r.length;e+=8)o[e/8]=parseInt(r.slice(e,e+8),2);return o},gt=new WeakSet,bt=function(e,t,i,s,a,r,n){let o=s/1e6,l=(s-(n??0))/1e6,d=a/1e6,f=h(this,Tt,Ct).call(this,o,l,e);return o=f.presentationTimestamp,l=f.decodeTimestamp,r?.decoderConfig&&(null===e.info.decoderConfig?e.info.decoderConfig=r.decoderConfig:Object.assign(e.info.decoderConfig,r.decoderConfig)),{presentationTimestamp:o,decodeTimestamp:l,duration:d,data:t,size:t.byteLength,type:i,timescaleUnitsToNextSample:O(d,e.timescale)}},yt=new WeakSet,kt=function(e,t){"fragmented"!==r(this,Ke).fastStart&&e.samples.push(t);const i=O(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(null!==e.lastTimescaleUnits){let s=O(t.decodeTimestamp,e.timescale,!1),a=Math.round(s-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=a,e.lastSample.timescaleUnitsToNextSample=a,"fragmented"!==r(this,Ke).fastStart){let t=M(e.timeToSampleTable);1===t.sampleCount?(t.sampleDelta=a,t.sampleCount++):t.sampleDelta===a?t.sampleCount++:(t.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:a}));const s=M(e.compositionTimeOffsetTable);s.sampleCompositionTimeOffset===i?s.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i})}}else e.lastTimescaleUnits=0,"fragmented"!==r(this,Ke).fastStart&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:O(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:i}));e.lastSample=t;let s=!1;if(e.currentChunk){let i=t.presentationTimestamp-e.currentChunk.startTimestamp;if("fragmented"===r(this,Ke).fastStart){e===(r(this,Ze)??r(this,et))&&"key"===t.type&&i>=1&&(s=!0,h(this,xt,zt).call(this))}else s=i>=.5}else s=!0;s&&(e.currentChunk&&h(this,vt,St).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)},Tt=new WeakSet,Ct=function(e,t,i){const s="strict"===r(this,Ke).firstTimestampBehavior,a=-1===i.lastDecodeTimestamp;if(s&&a&&0!==t)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.\n\nIf you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.\n`);if("offset"===r(this,Ke).firstTimestampBehavior||"cross-track-offset"===r(this,Ke).firstTimestampBehavior){let s;void 0===i.firstDecodeTimestamp&&(i.firstDecodeTimestamp=t),s="offset"===r(this,Ke).firstTimestampBehavior?i.firstDecodeTimestamp:Math.min(r(this,Ze)?.firstDecodeTimestamp??1/0,r(this,et)?.firstDecodeTimestamp??1/0),t-=s,e-=s}if(t<i.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${1e6*i.lastDecodeTimestamp} to ${1e6*t}).`);return i.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}},vt=new WeakSet,St=function(e){if("fragmented"===r(this,Ke).fastStart)throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk)if(e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),0!==e.compactlyCodedChunkTable.length&&M(e.compactlyCodedChunkTable).samplesPerChunk===e.currentChunk.samples.length||e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),"in-memory"!==r(this,Ke).fastStart){e.currentChunk.offset=r(this,Qe).pos;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null;h(this,Et,At).call(this)}else e.currentChunk.offset=0},xt=new WeakSet,zt=function(e=!0){if("fragmented"!==r(this,Ke).fastStart)throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[r(this,Ze),r(this,et)].filter(e=>e&&e.currentChunk);if(0===t.length)return;let i=(s=this,a=st,{set _(e){o(s,a,e,n)},get _(){return r(s,a,l)}})._++;var s,a,n,l;if(1===i){let e=L(t,r(this,tt),!0);r(this,Qe).writeBox(e)}let d=r(this,Qe).pos,f=ce(i,t);r(this,Qe).writeBox(f);{let e=V(!1),i=0;for(let e of t)for(let t of e.currentChunk.samples)i+=t.size;let s=r(this,Qe).measureBox(e)+i;s>=2**32&&(e.largeSize=!0,s=r(this,Qe).measureBox(e)+i),e.size=s,r(this,Qe).writeBox(e)}for(let e of t){e.currentChunk.offset=r(this,Qe).pos,e.currentChunk.moofOffset=d;for(let t of e.currentChunk.samples)r(this,Qe).write(t.data),t.data=null}let u=r(this,Qe).pos;r(this,Qe).seek(r(this,Qe).offsets.get(f));let m=ce(i,t);r(this,Qe).writeBox(m),r(this,Qe).seek(u);for(let e of t)e.finalizedChunks.push(e.currentChunk),r(this,it).push(e.currentChunk),e.currentChunk=null;e&&h(this,Et,At).call(this)},Et=new WeakSet,At=function(){r(this,Qe)instanceof Re&&r(this,Qe).flush()},Mt=new WeakSet,Wt=function(){if(r(this,nt))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")},Ot=l,((a,r,n,o)=>{if(r&&"object"==typeof r||"function"==typeof r)for(let h of i(r))s.call(a,h)||h===n||e(a,h,{get:()=>r[h],enumerable:!(o=t(r,h))||o.enumerable});return a})(e({},"__esModule",{value:!0}),Ot)})();"object"==typeof module&&"object"==typeof module.exports&&Object.assign(module.exports,Mp4Muxer);
 </script>
 <script src="./interaction-2d.js?v=2"></script>
-<script src="./story-director.js?v=4"></script>
-<script src="./stage-motion.js?v=1"></script>
-<script src="./scene-svg.js?v=7"></script>
+<script src="./story-director.js?v=6"></script>
+<script src="./stage-motion.js?v=2"></script>
+<script src="./scene-svg.js?v=9"></script>
 <script>
 let W = 1280, H = 720, fm = {};
 const C = 16;
@@ -763,11 +776,13 @@ async function splitOriginalNarration(source) {
   if (batch) batches.push(batch.trim());
   const metadata = { story: '', setting: '', identity: '', characters: '' };
   const scenes = [];
-  for (const part of batches) {
+  for (const [batchNo,part] of batches.entries()) {
     if (abortGen) throw new Error('Đã dừng.');
     let parsed;
     try {
       const message = [
+        'Đọc trọn câu và đoạn kế trước khi chia. Một chuỗi nguyên nhân → chuyển động → điểm đến trong hai khu liền kề có thể là MỘT nhịp. Ví dụ giật điện văng qua hàng rào xuống bể bơi: giữ chung khung và thấy cả hai.',
+        batches[batchNo+1] && 'Đoạn sau để hiểu đích hành động (chỉ ngữ cảnh): '+batches[batchNo+1].slice(0,650),
         'Chia lời kể thành các nhịp hình ảnh liên tiếp. Tự quyết định số nhịp theo nội dung. Mỗi nhịp chỉ có một diễn biến có thể minh họa hoặc một trạng thái có ý nghĩa.',
         'Giữ các động tác nối tiếp trong cùng vị trí và góc nhìn thành một nhịp có nghĩa: viên bi lăn qua chân rồi vào gầm ghế là một nhịp, cậu giấu hộp và nơ ló ra là một nhịp. Chỉ ngắt khi thực sự đổi nơi, góc nhìn, chủ thể, hoặc sang một diễn biến khác. Tránh nhịp cụt như “rồi đi ra” hoặc “nhưng chiếc nơ vẫn thò ra”. Ví dụ có thể giữ nhặt chìa khóa, chạy tới tủ và mở tủ thành một nhịp nếu camera bám theo cậu bé. Giữ nguyên các lời thoại và tránh tách rời từ nối khỏi phần đi sau.',
         'Trả JSON {"story":"","setting":"","identity":"","characters":"","beats":[]}. Mỗi beat là một đoạn nguyên văn liên tiếp của PHẦN LỜI KỂ. Ghép tất cả beat theo thứ tự phải đủ mọi từ và dấu câu. Không viết lại và không lặp từ.',
@@ -3832,6 +3847,21 @@ function hybridFurniture(type, effect = {}) {
   switch (type) {
     case 'marble':
       return `<ellipse cy="0" rx="10" ry="3.2" fill="#5f493a" fill-opacity=".23" stroke="none"/><g transform="translate(0 ${-9 - (effect.lift || 0)}) rotate(${effect.rotation || 0})"><circle r="8" fill="#357baf"/><path d="M-6 0Q0-6 6 0" fill="none" stroke="#9ee5f5" stroke-width="2"/></g>`;
+    case 'laser-fence':
+      return [-96,96].map(x=>`<rect x="${x-7}" y="-178" width="14" height="178" rx="4" fill="#334a59"/><circle cx="${x}" cy="-177" r="8" fill="#ffb14c"/>`).join('')+
+        [-150,-104,-58].map(y=>`<path d="M-96 ${y}h192" stroke="#ff2654" opacity=".35" stroke-width="14"/><path d="M-96 ${y}h192" stroke="#ff3855" stroke-width="6"/><path d="M-96 ${y}h192" stroke="#ffe6ac" stroke-width="2"/>`).join('');
+    case 'pool':
+      return '<path d="M-147-58H147L182 48H-182Z" fill="#fff0cc"/><path d="M-137-47H137L163 35H-163Z" fill="#3db1c2"/><path d="M-136-39H136M-98 12q18-6 35 0t35 0M34-15q20-5 35 0t35 0" stroke="#b8f6ef" fill="none" stroke-width="5"/>';
+    case 'printer':
+      return '<rect x="-94" y="-119" width="188" height="119" rx="8" fill="#346073"/><path d="M-83-119l24-35H61l23 35" fill="#76bbbd"/><path d="M-67-83H67V-49H-67Z" fill="#203039"/><path d="M-41-67H42L52-33H-52Z" fill="#b5cf9a"/><circle cy="-49" r="10" fill="#719267"/><circle cx="70" cy="-101" r="5" fill="#ffce62"/>';
+    case 'conveyor':
+      return '<path d="M-92 0v-43M92 0v-43" stroke-width="13"/><rect x="-121" y="-62" width="242" height="29" rx="14" fill="#395461"/>'+Array.from({length:11},(_,i)=>`<circle cx="${i*21-105}" cy="-48" r="9" fill="#90aca7"/>`).join('');
+    case 'cash-stack':
+      return '<path d="M-32-19L15-28L33-17V-8L-14 1L-32-9Z" fill="#82ac78"/><path d="M-32-19L-14-9L33-17M-14-9V1" fill="none"/><path d="M-13-23l17 11v10l10-2v-10L-3-25Z" fill="#ffe4a1" stroke-width="1"/>';
+    case 'safe':
+      return `<rect x="-81" y="-158" width="162" height="158" rx="8" fill="#536977"/><rect x="-69" y="-146" width="138" height="132" fill="#1d3035"/><g transform="translate(-68 -145) scale(${1-.92*(effect.phase||0)} 1)"><rect width="136" height="130" rx="5" fill="#83989a"/><circle cx="52" cy="65" r="24" fill="#f3bd53"/><path d="M52 47v36m-18-18h36M107 50v30" stroke-width="6"/></g>`;
+    case 'red-button': case 'gold-button':
+      return `<ellipse cy="-9" rx="62" ry="16" fill="#495663"/><path d="M-47-26v12a47 13 0 0 0 94 0v-12" fill="${type==='red-button'?'#aa342c':'#c4751c'}"/><ellipse cy="-26" rx="47" ry="13" fill="${type==='red-button'?'#ff675c':'#ffda46'}"/>`;
     case 'drawer': {
       const slide = 38 * (effect.phase || 0);
       return `<path d="M-52-112H52v112H-52Z" fill="#ad7653"/><path d="M-45-98h90v43h-90Z" fill="#654936"/><path d="M-53-49H53V-4H-53Z" fill="#ba8560"/>
@@ -3893,7 +3923,7 @@ function hybridTiming(scene) {
 
 function hybridFraming(layout, width, height, moment=1) {
   const direction = layout.direction;
-  if (!direction || !['medium','close','detail'].includes(direction.scale)) return null;
+  if (!direction) return null;
   let subject, object;
   for (const phase of [moment, 0.5, 0]) {
     const rendered = StoryDirector.sample(layout, direction, phase);
@@ -3903,9 +3933,17 @@ function hybridFraming(layout, width, height, moment=1) {
     if (subject || object) break;
   }
   if (!subject && !object) return null;
-  const zoom = direction.scale === 'detail' ? 1.85 : direction.scale === 'close' ? 1.58 : 1.13;
+  let zoom = direction.scale === 'detail' ? 1.85 : direction.scale === 'close' ? 1.58 : 1.13;
   const unit = Math.min(width / (height > width ? 390 : 640), height / 600);
-  const actorY = subject ? subject.floor - (subject.lift||0) - (object?.hand?128:subject.pose === 'sit' || subject.pose === 'kneel' ? 150 : 221) * subject.scale * unit / height * 100 : 0;
+  if(direction.scale==='wide') zoom=1;
+  if(!direction.steps.some(s=>s.do==='flight')&&subject && !object && subject.scale<1 && (layout.actors.length===1 || direction.scale==='close'))
+    zoom=Math.max(zoom,Math.min(4,.49*height/((subject.age==='baby'?236:270)*subject.scale*unit)));
+  if(object?.type==='photo' && direction.scale==='detail'&&!object.hand&&!object.painted)
+    return {zoom:Math.max(1,Math.min(7,width*.78/(180*object.scale*unit),height*.74/(126*object.scale*unit))),x:object.x/100,
+      y:(object.floor-object.elevation)/100-57*object.scale*unit/height};
+  if(object?.painted) return {zoom,x:object.painted.x/100,y:object.painted.y/100};
+  if(zoom===1) return null;
+  const actorY = subject ? subject.floor - (subject.lift||0) - (object?.hand||subject.scale<.58?128:subject.pose === 'sit' || subject.pose === 'kneel' ? 150 : 221) * subject.scale * unit / height * 100 : 0;
   return { zoom, x: (subject?.x ?? object.x)/100, y: (subject ? actorY : object.floor - (object.elevation || 0) - 4)/100 };
 }
 
@@ -3938,9 +3976,9 @@ const hybridPlaces = {
   plain: 'A quiet, softly lit neutral setting with a matte surface and soft natural shadows'
 };
 function hybridAcceptsProp(type) {
-  return !!type && (['lantern','door','blocks', 'marble', 'bench', 'counter', 'cabinet', 'drawer'].includes(type) || Object.hasOwn(PROPS, propResolve(type)));
+  return !!type && (['laser-fence','pool','printer','conveyor','safe','gold-button','red-button','cash-stack','lantern','door','blocks', 'marble', 'bench', 'counter', 'cabinet', 'drawer'].includes(type) || Object.hasOwn(PROPS, propResolve(type)));
 }
-async function directStory(sc) {
+async function directStory(sc, lastScene=sc.scenes.length, replace=null) {
   if (!globalThis.StoryDirector) return;
   const props = Object.keys(PROPS).filter(type => /^[a-z_]+$/.test(type));
   const prompt = [
@@ -3951,23 +3989,129 @@ async function directStory(sc) {
     'do: walk, run, enter, leave, turn, look, bend, stand, reach, take, put, give, roll, pull, push, open, close, pack, hide, reveal, show, face. actor/target dùng vai; object/container dùng ID đã đăng ký. give chỉ được khi actor đang cầm vật (take trước). pack bỏ vật vào container có ID; hide che vật đang cầm sau lưng. pull có thể có hai vai actor và target. x,floor,elevation là % khung; floor 82–92 thường là sàn, elevation 0 trên sàn, 18 trên quầy. facing left/right. Không đoán đồ vật ngoài nội dung.',
     'Đạo cụ hỗ trợ: bench, counter, cabinet, drawer, marble, blocks, ' + props.join(', ') + '.',
     'Chỉ trả JSON {"places":[{"id":"shop","background":"...","light":"day"}],"objects":[{"id":"key-1","type":"key","place":"shop","x":62,"floor":86,"scale":0.8,"visible":false}],"shots":[{"id":1,"place":"shop","cast":["MAIN"],"show":[],"focus":"MAIN","scale":"medium","steps":[{"do":"take","actor":"MAIN","object":"key-1","cue":"nhặt chìa khóa"}]}]}. objects hỗ trợ open, container, holder, elevation, concealed. Mỗi shot có id đúng số nhịp. Không viết thêm lời kể.',
-    'Đọc hết lời kể, xác định vai tôi, tuổi và quan hệ, phân biệt hồi tưởng. Mỗi shot thể hiện nguyên nhân, hành động và kết quả nhìn thấy được, cả người nhận hành động, trẻ sơ sinh hoặc người được đỡ. Không thay diễn biến bằng biểu tượng. Đổi place khi di chuyển, shot.view (English, reuse exact string) khi đổi hướng nhìn, shot.light khi đổi thời gian. Với nhiều hành động, step.cut = {focus: ID hoặc vai,scale:wide|medium|close|detail} để cắt theo cue. Giữ khung rộng lúc hai vai tương tác. Trước khi chạm hãy walk đến cách vật khoảng 10% chiều ngang cùng floor.',
+    'Đọc hết lời kể, xác định vai tôi, tuổi và quan hệ, phân biệt hồi tưởng. Mỗi shot thể hiện nguyên nhân, hành động và kết quả nhìn thấy được, cả người nhận hành động, trẻ sơ sinh hoặc người được đỡ. Không thay diễn biến bằng biểu tượng. Đổi place khi sang nơi khác, dùng cut khi đổi góc tại chỗ, shot.light khi đổi thời gian. Với nhiều hành động, step.cut = {focus: ID hoặc vai,scale:wide|medium|close|detail} để cắt theo cue. Giữ khung rộng lúc hai vai tương tác. Trước khi chạm hãy walk đến cách vật khoảng 10% chiều ngang cùng floor.',
     'Động tác mới ghép từ các bước pose: actor, x, floor, elevation (độ cao chân %), pose:stand|sit|kneel|bend, angle (độ xoay quanh hông, 90 nằm), near,far,foot,back là đích tay trước, tay sau, chân trước, chân sau [x,y] đơn vị cơ thể, x dương về phía nhìn, y âm lên trên, hông [0,-98], vai [19,-172], đầu [0,-221]. Tay trước điều khiển vật đang giữ. Dùng pose liên tiếp để diễn đào, ôm, ngã, vẫy, đắp chăn, leo, nhảy. step.face (neutral,happy,angry,sad,surprised,worried), facing, look (vai hoặc ID), tempo 0.6–1.6, anticipation 0–1. reach target để chạm người khác. carry actor target để bế, release target x floor pose angle để đặt người xuống. Giữ cả hai trong cast. size điều chỉnh tỷ lệ nhân vật trong pose (bé sơ sinh 0.28, người lớn 1). mount object với pose và elevation để ngồi hoặc trèo lên vật, dismount bước xuống. Khi khó diễn liên tục, cắt sang kết quả rõ ràng.',
     'Treo dùng hang x,floor,elevation (thường 35), lấy xuống take, bật light, tắt extinguish. Đèn lồng lantern, cửa door. Tránh để dụng cụ đi theo người sau khi xong việc: put trước khi rời. Đồ mới hoặc cần hình riêng khai báo type tiếng Anh và paths:[{d:"M...Z",fill:"#aabbcc"}] 3–12 đường SVG màu, gốc giữa đáy, y âm lên, người cao 270 đơn vị, vẽ đúng tỷ lệ. grab:[x,y] điểm cầm cùng đơn vị. Xe, giường cần đủ lớn. Dùng show để giữ vật liên quan trong khung.',
+    'Quy tắc ưu tiên: lời kể là nguồn chính. Mỗi shot có required là danh sách các vai và ID đạo cụ bắt buộc phải thấy. Mỗi shot có subject nêu điều phải thấy, focus trỏ đúng ID trong show hoặc cast. Khi chỉ có phong cảnh ghi scenery tiếng Anh và đảm bảo places.background tả cụ thể cảnh ấy. Một sơ đồ cố định mỗi phòng, sân, tầng, địa điểm. Cùng chỗ dùng samePlace:true, đổi góc bằng cut, ánh sáng bằng light. Khác nơi dùng ID mới. Nếu nơi thay đổi vật lý lớn (đất bị đào thành hố) dùng ID mới với các mốc cũ. Tấm ảnh trên một vật là đạo cụ photo rộng 170, cao 114, có paths mô tả bên trong, đặt trên vật từ cảnh trước, cận ảnh giữ nguyên nơi, người trong ảnh không vào cast.',
+    'Vật cố định đã có trên nền ghi embedded:true, mô tả hình dạng, vị trí cụ thể trong places.background. Vật chuyển động dùng SVG. Hố tiền là nền, chỉ bó đang lấy mới có SVG. Cảnh giải thích cơ chế phải nhìn thấy máy, dòng chuyển động và đích. Có sẵn printer, conveyor, cash-stack, safe, gold-button, red-button. Dùng slide object x floor elevation để trượt đồ dọc băng tải. Ảnh, chăn... cần paths riêng nếu chưa có. Đổi địa điểm khi lên sân thượng hoặc ra đất trống. Đừng dùng phòng chung cho các nhịp khác nghĩa.',
+    'Mỗi shot dùng ages:{MAIN:"adult",SECOND:"child"} cho tuổi lúc bắt đầu, chọn baby,child,teen,adult,elder. Khi đổi tuổi trong cảnh dùng pose age. Tách vai người kể và người được nói đến. step.effect="splash" khi chạm nước, pose angle và elevation để bay, rơi, nằm. Cho thấy tay chạm chăn, người nằm trên giường khi đắp. poster là thời điểm 0–1 nhìn rõ nhất hành động trong shot.',
+    'Trước khi lập shot đọc toàn bộ lời kể, kể cả các câu sau. Đăng ký từ sớm những vật, nơi và đích hành động cần xuất hiện sau. Khu liền kề thấy cùng khung: một places.id chung, hoặc mỗi zone có stage:"id-chung" trỏ tới places mô tả bao quát. Tọa độ x,floor % chung, giữ hướng, màu, kích cỡ, vị trí, ID xuyên suốt khi quay lại. landmark:true cho vật mốc như hàng rào, hồ. Đổi cỡ khung bằng cut. Hiện diện trong không gian khác với lọt vào khung.',
+    'Vật A ở trên vật B dùng on:"id-B",dx,rise độ lệch ngang và lên % từ điểm tựa. Quan hệ nhiều tầng: ảnh on tiền, tiền on hố. Vật trong ngăn kín dùng container. put on để đặt lên vật mới. Cận ảnh, thư, màn hình dùng inset:"id-vật" và cùng chỗ, cast chỉ vai thật bên ngoài, depicted liệt kê vai chỉ xuất hiện trong ảnh, hình bên trong dùng paths của vật. Chỉ flashback:true khi thực sự sang hồi tưởng. Phân giải đó, ấy, phía trên bằng ID kể cả cách nhiều câu. Giữ nguyên vật và nội dung khi đổi góc.',
+    'Văng, bay, nhảy từ A tới B dùng do:flight actor, from:id-A, object:id-B, arc:18, effect:splash khi rơi vào nước. Đặt cả hai ở một stage, kể cả khi chia hai nhịp. Có sẵn laser-fence và pool, ví dụ x=24 và 70, floor=80, scale=1 ngang hoặc 0.55 dọc; reach effect:shock trước flight. Khung rộng ở giữa quỹ đạo, poster tại lúc bay. Không vẽ đích mới sau khi bay.',
     'Bảng nhân vật: ' + (sc.characters || ''),
     'Lời kể và gợi ý bố cục:',
     ...sc.scenes.map((scene, i) => (i + 1) + '. ' + scene.text + (scene.image ? ' | Hình: ' + scene.image.split('\n')[0] : ''))
   ].join('\n');
+  const places=new Map(), objects=new Map(), shots=new Map();
+  const previous=sc.scenes.map(s=>s.direction);
+  const neighbors=previous.map((p,i)=>p&&[i+1,p.id,p.background,p.show]);
+  const list=map=>Array.from(map.values());
+  const compile=count=>StoryDirector.compile({places:list(places),objects:list(objects),
+    shots:Array.from({length:count},(_,i)=>shots.get(i+1))},sc.scenes.slice(0,count),hybridAcceptsProp,sc.characters);
   let plan;
-  for(let attempt=0;attempt<2&&!plan;attempt++){
-    const response=await storyAI({contents:[{parts:[{text:prompt+(attempt?'\nTrả gọn, đủ từng ID shot và place hợp lệ.':'')}]}],
-      generationConfig:{responseMimeType:'application/json'}},125000,undefined,{task:'storyboard'});
-    try {plan=StoryDirector.compile(readGemJson(response),sc.scenes,hybridAcceptsProp,sc.characters);}
-    catch(error){if(attempt||abortGen) throw error;}
+  const locked=new Set();
+  if(replace){
+    previous.forEach((p,i)=>{
+      if(i>=lastScene||replace.has(i)||!p?.sourceShot) return;
+      locked.add(i+1);
+      places.set(p.id,{id:p.id,background:p.background,light:p.baseLight});
+      shots.set(i+1,{...p.sourceShot,id:i+1,place:p.id});
+    });
+    for(const p of previous){
+      if(!p?.sourceShot||!places.has(p.id)) continue;
+      for(const item of p.opening) if(!objects.has(item.id)) objects.set(item.id,item);
+    }
   }
-  if (!plan) throw new Error('Kế hoạch chưa đủ cảnh hoặc động tác hợp lệ.');
-  sc.scenes.forEach((scene, i) => { scene.direction = plan[i]; });
-  log('  ✓ Đã chốt địa điểm và theo dõi đạo cụ qua ' + plan.length + ' cảnh.');
+  for(let start=0;start<lastScene;start+=8){
+    const count=Math.min(start+8,lastScene);
+    let problems=[];
+    let ids=Array.from({length:count-start},(_,i)=>start+i+1).filter(id=>!locked.has(id));
+    if(!ids.length) plan=compile(count);
+    for(let attempt=0;attempt<2&&ids.length;attempt++){
+      if(abortGen) throw Error('Đã dừng.');
+      const state=plan?.[start-1];
+      const context={places:list(places),objects:list(objects).map(({paths,...o})=>o),
+        previous:state&&{place:state.id,ages:state.ages,
+          items:state.opening.map(item=>{
+            const last=state.steps.findLast(s=>s.next?.id===item.id)?.next||item;
+            return [last.id,last.holder,last.container,last.x,last.floor,last.elevation,last.open,last.visible];
+          }),steps:state.steps.map(s=>[s.do,s.actor,s.object,s.target,s.age])},
+        existing:neighbors.slice(Math.max(0,start-1),count+1)};
+      const request=prompt+'\nChỉ trả shots có ID '+ids.join(', ')+
+        '. Giữ ID và hình dạng cũ khi phù hợp, khai báo địa điểm và vật mới. Ngữ cảnh '+JSON.stringify(context)+
+        (attempt?'\nSửa các cảnh thiếu chủ thể hoặc thiếu bước hợp lệ. Cần vai hoặc đạo cụ vẽ được, đúng địa điểm. Dùng ID mới khi phải đổi nền. '+problems.join(' / '):'');
+      try{
+        const response=await storyAI({contents:[{parts:[{text:request}]}],generationConfig:{responseMimeType:'application/json'}},125000,undefined,{task:'storyboard'});
+        const raw=readGemJson(response);
+        for(const p of raw.places||[]) if(p?.background&&!places.has(p.id)) places.set(p.id,p);
+        for(const o of raw.objects||[]) if(o?.id&&(!objects.has(o.id)||attempt&&!plan?.slice(0,start).some(p=>p.show.includes(o.id)))) objects.set(o.id,o);
+        for(const shot of raw.shots||[]) if(ids.includes(shot?.id)) shots.set(shot.id,shot);
+        plan=compile(count);
+        if(!plan) continue;
+        problems=[];
+        ids=ids.filter(id=>{
+          const issue=shotProblem(plan,id-1,sc.scenes);
+          if(issue) problems.push(id+' '+issue);
+          return issue || (shots.get(id).steps.length&&!plan[id-1].steps.length);
+        });
+      }catch(error){
+        if(abortGen||attempt) throw error;
+      }
+    }
+    if(!plan || plan.length!==count) throw Error('Thiếu bố cục cảnh '+ids.join(', '));
+    for(let j=start;j<count;j++){
+      plan[j].issue=shotProblem(plan,j,sc.scenes);
+      sc.scenes[j].direction=plan[j];
+    }
+  }
+  sc.scenes.slice(0,lastScene).forEach((scene,i)=>{
+    plan[i].issue=shotProblem(plan,i,sc.scenes);
+    scene.direction=plan[i];
+  });
+  log('  ✓ Đã lập bố cục '+plan.length+' cảnh.');
+}
+
+function shotProblem(plans,i,story){
+  const p=plans[i], line=story[i].text||'';
+  if(p.inset&&/^(?:bên trên|trên cùng)/iu.test(line)&&!p.opening.some(o=>o.id===p.inset&&(o.on||o.container||o.holder)))
+    return 'Cần xác định vật đỡ bằng on và giữ cùng vị trí với cảnh trước';
+  if(/(?:văng|bay|bắn|rơi|lao).{0,35}(?:hồ|bể) bơi/iu.test(line)&&!p.steps.some(s=>s.do==='flight'))
+    return 'Cần flight từ vị trí trước tới hồ bơi trên cùng sơ đồ';
+  if(p.sourceShot?.inset&&!p.opening.some(o=>o.id===p.sourceShot.inset)) return 'Thiếu vật cần xem cận';
+  if(p.sourceShot?.steps.some(s=>s?.do==='flight'&&!p.steps.some(t=>t.do==='flight'&&t.object===s.object&&(!s.from||s.from===t.from))))
+    return 'Điểm xuất phát và điểm đến phải cùng sơ đồ';
+  if(!hasStorySubject(p)) return 'Thiếu chủ thể '+(p.subject||p.required?.join(', ')||'');
+  const visible=p.opening.filter(o=>p.show.includes(o.id)).map(o=>o.type+' '+o.id).join(' ')+' '+p.background;
+  const cues=[
+    [/máy in tiền/iu,/print|press|machine|máy in/iu,'máy in'],
+    [/băng chuyền/iu,/belt|convey|băng chuyền/iu,'băng chuyền'],
+    [/nút (?:đỏ|vàng)/iu,/button|switch|nút/iu,'nút bấm'],
+    [/^(?:bên trên|trên cùng).*ảnh cũ/iu,/photo|portrait|picture|ảnh/iu,'tấm ảnh']
+  ];
+  for(const [cue,pattern,name] of cues)
+    if(cue.test(line)&&!pattern.test(visible)&&!/không có|chưa có|ước có/iu.test(line))
+      return 'Thiếu '+name;
+  if(/(?:trên|lên) (?:sân|tầng) thượng/iu.test(line)&&!/roof|terrace|thượng/iu.test(p.background))
+    return 'Thiếu bối cảnh sân thượng';
+  if(i>=2&&!p.steps.length&&plans.slice(i-2,i).every(other=>
+    !other.steps.length&&other.id===p.id&&other.focus===p.focus&&other.scale===p.scale&&
+    other.show.join()===p.show.join()&&other.cast.join()===p.cast.join())&&line!==story[i-1].text)
+    return 'Ba bố cục tĩnh giống nhau. Cần thể hiện diễn biến hoặc đổi cỡ cảnh.';
+  return '';
+}
+
+function hasStorySubject(plan){
+  if(plan.scenery&&!plan.required?.length) return true;
+  const actors=plan.cast.map(role=>({role,x:50,floor:85,scale:1}));
+  const seen=new Set();
+  for(const t of [0,.5,1,...plan.steps.map(s=>s.start)]){
+    const frame=StoryDirector.sample({actors},plan,t);
+    for(const a of frame.actors) seen.add(a.role);
+    for(const p of frame.props) if(hybridAcceptsProp(p.type)||p.effect.paths?.length||
+      plan.opening.some(o=>o.id===p.id&&o.embedded)) seen.add(p.id);
+  }
+  const required=plan.required||[];
+  return seen.size>0 && required.every(id=>seen.has(id));
 }
 
 function hybridLayout(scene, index = scenes.indexOf(scene)) {
@@ -3997,6 +4141,19 @@ function hybridLayout(scene, index = scenes.indexOf(scene)) {
 function hybridProp(type, x, y, scale, stageWidth, effect) {
   let custom = hybridFurniture(type, effect);
   if(effect?.paths?.length) custom=effect.paths.filter(p=>/^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$/.test(p.d)&&/^#[0-9a-f]{6}$/i.test(p.fill)).map(p=>`<path d="${p.d}" fill="${p.fill}"/>`).join('');
+  if(type==='photo'&&effect?.foreheadKiss) custom=`
+    <rect x="-81" y="-111" width="162" height="104" fill="#d8ac84"/>
+    <circle cx="49" cy="-84" r="20" stroke="none" fill="#ffe7ae"/>
+    <path d="M-77-8Q-73-56-35-68L2-49L15-8Z" fill="#678287"/>
+    <path d="M15-9Q20-36 52-31L70-9Z" fill="#ba5c4f"/>
+    <path d="M12-48Q13-72 39-70Q64-70 63-46L61-24L42-28Z" fill="#533d36"/>
+    <path d="M15-60Q12-53 9-49L5-45L10-43Q11-28 27-26Q43-27 46-47Q27-48 23-64Z" fill="#ffe1bb"/>
+    <path d="M-42-76Q-30-103-4-96Q12-91 13-72L19-66L14-64L16-60L11-58Q1-42-19-53Z" fill="#f4c69c"/>
+    <path d="M-25-49Q-58-61-44-91Q-27-111 1-100L12-88Q-7-90-20-73Q-32-84-29-66Z" fill="#ebe6d5"/>
+    <path d="M-3-73q5 5 10 1M15-46q4 4 9 0M13-36q4 2 7-1" fill="none" stroke-width="2"/>
+    <path d="M-51-27Q-11-14 33-24L41-16Q1-5-36-10Z" fill="#809a98"/>
+    <ellipse cx="39" cy="-21" rx="9" ry="5" fill="#f4c69c"/>`;
+  if(type==='photo'&&custom) custom='<rect x="-90" y="-120" width="180" height="126" rx="3" fill="#ffefc7"/>'+custom;
   if(type==='door') custom=`<rect x="-73" y="-276" width="146" height="276" fill="#383546"/><g transform="translate(-70 -272) scale(${1-.88*(effect?.phase||0)} 1)"><rect width="140" height="270" fill="#975935"/><rect x="16" y="15" width="108" height="100" fill="#b97549"/><circle cx="120" cy="145" r="6" fill="#ffd872"/></g>`;
   if(type==='lantern'){
     const glow=effect?.lit?'<defs><radialGradient id="amber"><stop stop-color="#ffcb48" stop-opacity=".68"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs><circle cy="54" r="220" fill="url(#amber)" stroke="none"/>':'';
@@ -4014,8 +4171,11 @@ function hybridProp(type, x, y, scale, stageWidth, effect) {
   return `<g transform="scale(${1 / k})">${propSvg({ type, x: x * k, y: y * k, size: scale * k * 0.68 }, 4 * k)}</g>`;
 }
 
-async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackground = false } = {}) {
+async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackground = false, pool=scenes } = {}) {
   const { layout, cast } = hybridLayout(scene, sceneNo - 1);
+  if(layout.direction?.issue) throw Error('Cảnh '+sceneNo+'. '+layout.direction.issue+' Dùng Dựng lại bố cục.');
+  if(layout.direction&&!hasStorySubject(layout.direction))
+    throw Error('Cảnh '+sceneNo+' thiếu chủ thể '+(layout.direction.subject||layout.direction.required?.join(', ')||'')+'. Dùng Dựng lại bố cục.');
   const kind = inferSetting(scene);
   const light = layout.light || (bgNight(scene.text || '') ? 'night' : 'day');
   const backdrop = layout.background || hybridPlaces[kind] || `A clearly recognizable ${kind} setting appropriate to the story, with fixed scenery behind the action`;
@@ -4029,16 +4189,27 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
       for (const type of other.action?.props || []) if (['bench', 'counter', 'cabinet'].includes(type)) reserved.add(type);
     }
   }
-  const autoKey = [fm.ar, place, layout.direction?.view||backdrop, light, objectBrief, [...reserved].sort().join(',')].join('|');
-  const matching = forceBackground ? [] : scenes.filter(candidate => candidate.hybridBackgroundSource &&
-    candidate.hybridBackgroundKey === autoKey && candidate.bgL?.width === W && candidate.bgL?.height === H);
+  const autoKey = layout.direction ? JSON.stringify([fm.ar,place,backdrop,layout.direction.baseLight||light]) :
+    [fm.ar,place,backdrop,light,objectBrief,[...reserved].sort().join(',')].join('|');
+  const matching = forceBackground ? [] : pool.filter(candidate => candidate.hybridBackgroundSource &&
+    (candidate.hybridBackgroundKey === autoKey || layout.direction && candidate.direction?.id===place &&
+      !candidate.direction.baseLight && !candidate.composition?.directorBackgroundOverride &&
+      candidate.direction.background===backdrop && candidate.direction.light===(layout.direction.baseLight||light)) && candidate.bgL?.width === W && candidate.bgL?.height === H);
   const peer = matching.find(candidate => candidate.hybridBackgroundSource === 'ai') || matching[0];
   let background = keepBackground ? scene.bgL : peer?.bgL;
   let source = keepBackground ? scene.hybridBackgroundSource : peer?.hybridBackgroundSource;
-  let note = keepBackground ? scene.artNote : peer?.artNote || '';
+  let note = source==='svg' ? (keepBackground ? scene.artNote : peer?.artNote || '') : '';
+  if(!layout.direction && scene.planIssue) note='Bố cục tạm. '+scene.planIssue+' Dùng Dựng lại bố cục để thử lại.';
+  if(scene.planIssue&&!layout.direction&&(/^(?:bên trên|trong tấm ảnh|trên cùng)/iu.test(scene.text)||
+    /(?:văng|bay|bắn|rơi).{0,35}(?:hồ|bể) bơi/iu.test(scene.text)))
+    throw Error('Thiếu liên kết với cảnh trước. Dựng lại bố cục cảnh '+sceneNo+'.');
+  if(scene.planIssue&&!layout.direction&&!layout.actors.length&&!layout.props.length&&!layout.action&&!objectBrief&&
+     (!layout.background||matching.some(p=>p.text!==scene.text&&!p.artRoles?.length)))
+    throw Error('Cảnh '+sceneNo+' thiếu kế hoạch và chủ thể. Dùng Dựng lại bố cục.');
+
   if (!background) {
     try {
-      const prompt = SceneSvg.backgroundPrompt(fm.ar, (layout.direction?.view ? layout.direction.view+'. ' : '')+backdrop, light, objectBrief, [...reserved]);
+      const prompt = SceneSvg.backgroundPrompt(fm.ar, (layout.direction?.view ? layout.direction.view+'. ' : '')+backdrop, layout.direction?.baseLight||light, objectBrief, [...reserved]);
       const image = await renderStoryArt([{ text: prompt }], fm.ar, prompt);
       background = document.createElement('canvas');
       background.width = W;
@@ -4059,25 +4230,67 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
   applyPalette();
   _tags.length = 0;
   let geometry = keepBackground ? scene.geometry : peer?.geometry;
-  if(source==='ai' && layout.direction && globalThis.StageMotion && !geometry){
+  if(layout.direction && geometry && layout.direction.opening.some(p=>!geometry.ids?.includes(p.id)))
+    geometry=null;
+  if(source==='ai' && (layout.direction||layout.props.length) && globalThis.StageMotion && !geometry){
     geometry={floor:0,points:[]};
     try{
-      const objects=scenes.filter(s=>s.direction?.id===place).flatMap(s=>s.direction.opening);
+      const objects=[scene,...pool].filter(s=>s.direction?.id===place).flatMap(s=>s.direction.opening);
+      if(!layout.direction) objects.push(...layout.props.map(p=>({id:p.type,type:p.type})));
       const ids=[...new Map(objects.map(o=>[o.id,o.type])).entries()];
-      const prompt='Analyze this exact background. JSON {floor:70,points:[{id:"...",kind:"hook",x:52,y:45}]}. All coordinates percent from top left. floor = first walkable foreground y. Map only clearly visible hook/beam for hanging props, surface for raised objects, or base center of a matching door, seat or cabinet (kind base). Include blockers:[{left,top,right,bottom}] for obstacles on the floor (footprint only). Omit uncertain matches. IDs/types '+JSON.stringify(ids);
+      geometry.ids=ids.map(([id])=>id);
+      const prompt='Analyze this exact background. JSON {floor:70,points:[{id:"...",kind:"hook",x:52,y:45}]}. All coordinates percent from top left. floor = first walkable foreground y. Map only clearly visible hook/beam for hanging props, surface for raised objects, or base center of a matching door, seat or cabinet (kind base). Include blockers:[{left,top,right,bottom}] for obstacles on the floor (footprint only). Return painted:[{id,x,y}] for exact props ALREADY depicted, center percent (including cash in piles), and adultHeight: projected standing adult height in percent at y=85 estimated from doors/chairs. Omit uncertain matches. IDs/types '+JSON.stringify(ids);
       const data=readGemJson(await storyAI({contents:[{parts:[artPhoto(background,600),{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}},35000,1,{task:'storyboard'}));
       if(!Number.isFinite(data.floor)) throw Error('Thiếu mặt sàn');
+      geometry.painted=(Array.isArray(data.painted)?data.painted:[]).filter(p=>p&&ids.some(([id])=>id===p.id)&&[p.x,p.y].every(v=>Number.isFinite(v)&&v>=0&&v<=100));
+      geometry.adultHeight=Number.isFinite(data.adultHeight)?Math.max(38,Math.min(61,data.adultHeight)):null;
       geometry.floor=Math.min(91,Math.max(0,data.floor));
       geometry.blockers=(Array.isArray(data.blockers)?data.blockers:[]).filter(b=>b&&[b.left,b.top,b.right,b.bottom].every(Number.isFinite)&&b.left<b.right&&b.top<b.bottom&&b.bottom<=94);
       geometry.points=(data.points||[]).filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p.y)&&p.x>=8&&p.x<=92&&p.y>4&&p.y<97);
     } catch(error){if(abortGen) throw error; log('Dùng vị trí trong kịch bản vì chưa đọc được nền.');}
   }
   if(geometry && globalThis.StageMotion){
+    if(!layout.direction&&!layout.action)
+      layout.props=layout.props.filter(p=>p.hand||!geometry.painted?.some(a=>a.id===p.type));
     layout.direction=StageMotion.ground(layout.direction,geometry);
     layout.actors.forEach(a=>a.floor=Math.max(a.floor,geometry.floor));
   }
+  if(layout.direction){
+    const painted=geometry?.painted||[];
+    const staticItems=layout.direction.opening.filter(o=>o.embedded&&source==='ai'&&
+      !painted.some(point=>point.id===o.id)&&(!geometry?.painted||
+        /money|cash|banknote/.test(o.type)&&/cash|money|banknotes|tiền/iu.test(backdrop)))
+      .map(o=>({id:o.id,x:o.x,y:o.floor-o.elevation}));
+    layout.direction={...layout.direction,painted:[...painted,...staticItems]};
+    const unit=Math.min(W/(H>W?390:640),H/600);
+    layout.stageH=H/unit;
+    const d=layout.direction;
+    const pile=d.painted.find(p=>d.opening.some(o=>o.id===p.id&&/money|cash|banknote/.test(o.type)));
+    if(pile){
+      const placePhoto=o=>o?.onPile&&!o.holder&&!o.container&&o.x===o.baseX
+        ? {...o,x:pile.x,elevation:Math.max(0,o.floor-pile.y-57*o.scale/layout.stageH*100)}:o;
+      if(d.opening.some(o=>(o.on===pile.id||o.onPile)&&d.show.includes(o.id))){
+        const starts={...d.actorStarts};
+        for(const actor of layout.actors){
+          const x=starts[actor.role]?.x??actor.x;
+          if(Math.abs(x-pile.x)<22){
+            const side=pile.x>=45?-1:1;
+            starts[actor.role]={...starts[actor.role],x:pile.x+side*28,facing:side<0?'right':'left'};
+          }
+        }
+        d.actorStarts=starts;
+      }
+      layout.direction={...d,opening:d.opening.map(placePhoto),steps:d.steps.map(s=>({...s,next:placePhoto(s.next)}))};
+    }
+    layout.personFactor=(geometry?.adultHeight||47)*layout.stageH/27000;
+  }
   layout.reference=scene.motionReference;
   layout.seconds=scene.dur||Math.max(2,scene.text.length/20);
+  if(layout.direction){
+    const p=layout.direction;
+    const missing=p.opening.filter(o=>p.show.includes(o.id)&&!hybridAcceptsProp(o.type)&&!o.paths?.length&&!p.painted.some(v=>v.id===o.id));
+    if(missing.length) throw Error('Thiếu hình đạo cụ '+missing.map(o=>o.type).join(', ')+'. Dùng Dựng lại bố cục.');
+  }
   const frames = layout.reference ? 32 : layout.direction ? Math.min(40, Math.max(16, layout.direction.steps.length*8)) : 0;
   const action = frames ? { at: 0, frames, actor: layout.direction?.steps.find(step => step.actor)?.actor || '' } : layout.action;
   if (frames && layout.direction?.follow) {
@@ -4091,14 +4304,30 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
       return last || null;
     });
   }
+  if(frames&&layout.direction&&!action.camera)
+    action.camera=Array.from({length:frames},(_,i)=>hybridFraming(layout,W,H,i/(frames-1)));
   const firstClose = action?.camera?.findIndex(Boolean) ?? -1;
-  const posterPhase = firstClose >= 0 ? Math.min(0.83,(firstClose+2)/(frames-1)) : action ? 1 : 0;
+  let posterPhase = layout.direction?.follow && firstClose >= 0 ? Math.min(0.83,(firstClose+2)/(frames-1)) : action ? 1 : 0;
   if(frames && layout.direction?.steps.some(s=>s.cut)){
     action.camera=Array.from({length:frames},(_,i)=>{
       const phase=i/(frames-1);
       const cut=layout.direction.steps.filter(s=>s.cut&&s.start<=phase).at(-1)?.cut;
       return cut?hybridFraming({...layout,direction:{...layout.direction,...cut}},W,H,phase):hybridFraming(layout,W,H,phase);
     });
+  }
+  if(layout.direction){
+    const p=layout.direction;
+    const index=p.steps.findLastIndex(s=>s.splash||['flight','slide','take','hang','give','reach','carry','pull','push','pose'].includes(s.do));
+    if(Number.isFinite(p.poster)) posterPhase=p.poster;
+    else if(index>=0&&!p.follow){
+      const step=p.steps[index];
+      posterPhase=step.start+((p.steps[index+1]?.start??1)-step.start)*(step.do==='flight'?.39:step.splash||step.do==='slide'?.5:step.age?1:step.do==='take'?.56:.78);
+    }
+    const visible=t=>{
+      const frame=StoryDirector.sample(layout,p,t);
+      return frame.actors.length||frame.props.length;
+    };
+    if(!visible(posterPhase)) posterPhase=[.5,1,0,...p.steps.map(s=>s.start)].find(visible)??posterPhase;
   }
   const foreground = await hybridForeground(layout, cast, W, H, posterPhase);
   const fgL = document.createElement('canvas');
@@ -4110,7 +4339,7 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext('2d');
-  const hybridFrame = action?.camera ? action.camera[Math.round(posterPhase*(frames-1))] : hybridFraming(layout, W, H);
+  const hybridFrame = action?.camera ? action.camera[Math.round(posterPhase*(frames-1))] : hybridFraming(layout, W, H,posterPhase);
   applyHybridFrame(ctx, hybridFrame, W, H);
   ctx.drawImage(background, 0, 0, W, H);
   ctx.drawImage(fgL, 0, 0);
@@ -4121,6 +4350,80 @@ async function hybridImage(scene, sceneNo, { forceBackground = false, keepBackgr
     hybridBackgroundKey: keepBackground && scene.hybridBackgroundKey ? scene.hybridBackgroundKey :
       forceBackground ? autoKey + '|' + sceneNo : autoKey,
     geometry, hybridBackgroundSource: source };
+}
+
+function selectedShots(value,count){
+  const chosen=new Set();
+  for(const entry of value.split(',')){
+    const range=/^\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*$/.exec(entry);
+    const a=Number(range?.[1]),b=Number(range?.[2]||range?.[1]);
+    if(!range||a<1||b<a||b>count) throw Error('Nhập số cảnh trong khoảng 1 đến '+count+', ví dụ 1-3, 5.');
+    for(let id=a;id<=b;id++) chosen.add(id-1);
+  }
+  return [...chosen].sort((a,b)=>a-b);
+}
+
+async function rebuildShots(){
+  if(projectBusy()||$('isrc').value!=='hybrid') return;
+  const status=$('replanStatus');
+  let ids;
+  try{ids=selectedShots($('replanRange').value,scenes.length);}
+  catch(error){status.textContent=error.message;return;}
+  const original=scenes.slice(),pending=scenes.slice();
+  abortGen=false;
+  cloudflareBlocked=null;
+  $('go').disabled=$('mkBtn').disabled=true;
+  $('stp').hidden=false;
+  lockDrawingSettings(true);
+  try{
+    status.textContent='Đang đọc lại truyện và sắp xếp các cảnh…';
+    const draft={characters:chars,scenes:scenes.map(s=>({text:s.text,image:s.image,visibleCast:s.visibleCast,direction:s.direction}))};
+    await directStory(draft,Math.min(draft.scenes.length,ids.at(-1)+3),new Set(ids));
+    for(const i of ids){
+      if(!draft.scenes[i].direction||draft.scenes[i].direction.issue)
+        throw Error('Cảnh '+(i+1)+'. '+(draft.scenes[i].direction?.issue||'Chưa có bố cục.'));
+    }
+    for(const i of ids){
+      if(abortGen) throw Error('Đã dừng.');
+      status.textContent='Đang dựng cảnh '+(i+1)+'…';
+      const next={...original[i],planIssue:'',direction:draft.scenes[i].direction,composition:null,motionChoice:'auto'};
+      if(!next.direction.cast.includes(next.motionReference?.role)) next.motionReference=null;
+      const neighbor=original.find((s,k)=>!ids.includes(k)&&s.direction?.id===next.direction.id&&s.direction.baseLight);
+      if(neighbor){
+        next.direction.background=neighbor.direction.background;
+        next.direction.baseLight=neighbor.direction.baseLight;
+      }
+      const prior=pending[i-1];
+      const sameInset=next.direction.inset&&prior?.bgL&&prior.bgL.width===W&&prior.bgL.height===H&&
+        (!prior.direction||prior.direction.id===next.direction.id||!prior.direction.sourceShot);
+      if(sameInset){
+        next.bgL=prior.bgL;
+        next.geometry=prior.geometry;
+        next.hybridBackgroundKey=prior.hybridBackgroundKey;
+        next.hybridBackgroundSource=prior.hybridBackgroundSource;
+        next.artCamera=null;
+      }
+      const result=await hybridImage(next,i+1,{pool:pending,keepBackground:!!sameInset});
+      if(result.hybridBackgroundSource!=='ai'&&original[i].hybridBackgroundSource==='ai')
+        throw Error('Chưa tạo được nền AI cho cảnh '+(i+1)+'. '+result.artNote);
+      pending[i]={...next,...result,ok:true,failed:false};
+    }
+    if(abortGen) throw Error('Đã dừng.');
+    for(const i of ids) scenes[i]=pending[i];
+    if(activeProject && !await saveStoryProject()){
+      for(const i of ids) scenes[i]=original[i];
+      throw Error('Chưa lưu được dự án.');
+    }
+    status.textContent='Đã dựng lại '+ids.length+' cảnh. Giữ nguyên lời và giọng đọc.';
+    renderGallery();
+    refreshArtworkProgress();
+    refreshStoryProjects();
+  }catch(error){status.textContent=error.message;log('⚠ '+error.message);}
+  finally{
+    $('go').disabled=$('mkBtn').disabled=false;
+    $('stp').hidden=true;
+    lockDrawingSettings(false);
+  }
 }
 
 function addHybridEditors(card, scene, i) {
@@ -4947,6 +5250,7 @@ async function start(isRetry = false) {
           await directStory(sc);
         } catch (error) {
           if (abortGen) throw error;
+          for(const scene of sc.scenes) if(!scene.direction) scene.planIssue=error.message;
           log('  ℹ Dùng bố cục từng cảnh vì chưa nhận được kế hoạch cả truyện: ' + error.message);
         }
       }
@@ -4959,7 +5263,7 @@ async function start(isRetry = false) {
         motionHint: s.motionHint || null,
         visibleCast: s.visibleCast ?? null,
         composition: s.composition ?? null,
-        direction: s.direction ?? null,
+        direction: s.direction ?? null, planIssue:s.planIssue||'',
         motionChoice: 'auto',
         ord: [],
         cv: null,
@@ -5067,6 +5371,7 @@ async function start(isRetry = false) {
 
 // ===== XEM TRƯỚC TRANH + NÚT VẼ LẠI =====
 function renderGallery() {
+  if($('replanPanel')) $('replanPanel').hidden=$('isrc').value!=='hybrid';
   const g = $('gal');
   g.innerHTML = '';
   scenes.forEach((s, i) => {
@@ -5774,14 +6079,45 @@ const PROJECT_CONTROLS = ['aiProvider', 'fmt', 'isrc', 'cfStyle', 'cmode', 'bgOn
   'mvTrans', 'trans', 'interaction2d', 'musicOn', 'musicVol', 'musicMood', 'exportSpeed', 'vsrc', 'voice', 'rewriteOn', 'keepNarration'];
 const PROJECT_SCENE = ['text', 'image', 'prev', 'mood', 'ord', 'bgKind', 'art', 'artRoles', 'artStyle', 'artCamera', 'artNote', 'dur',
   'motionHint', 'motionChoice', 'motionScene', 'frameHeight', 'bakedDate', 'visibleCast', 'canRetryWithoutReferences',
-  'composition', 'direction','geometry','motionReference', 'hybridBackgroundKey', 'hybridBackgroundSource', 'hybridAction', 'hybridFrame'];
+  'composition','planIssue', 'direction','geometry','motionReference', 'hybridBackgroundKey', 'hybridBackgroundSource', 'hybridAction', 'hybridFrame'];
 const PROJECT_ASSETS = ['cv', 'bgL', 'fgL', 'motionBase', 'artRef', 'buf', 'pendingArt'];
 const projectFields = (obj, fields) => Object.fromEntries(fields.map(key => [key, obj[key] ?? null]));
 const PROJECT_CANVASES = PROJECT_ASSETS.slice(0, 4);
 let activeProject = null, projectWrite = Promise.resolve(), switchingProject = false, projectListVersion = 0;
 
+function refreshSoundtrack(){
+  if(!$('soundName')) return;
+  const track=activeProject?.soundtrack;
+  $('soundName').textContent=track ? track.name+(activeProject.musicBuffer?'':' · Hãy chọn lại file') : 'Nhạc tự tạo';
+  $('soundReset').hidden=!track;
+  $('musicMood').disabled=!!track;
+}
+
+async function chooseSoundtrack(file){
+  if(file===undefined||!activeProject||projectBusy()) return;
+  const project=activeProject, oldTrack=project.soundtrack, oldBuffer=project.musicBuffer;
+  const wasOn=$('musicOn').checked;
+  project.readingSound=true;
+  $('soundName').textContent='Đang đọc nhạc…';
+  try{
+    const buffer=file?await A().decodeAudioData(await file.arrayBuffer()):null;
+    if(file&&!buffer?.duration) throw Error('File rỗng');
+    if(activeProject!==project) return;
+    project.soundtrack=file?{name:file.name,file}:null;
+    project.musicBuffer=buffer;
+    $('musicOn').checked=true;
+    if(!await saveStoryProject()){
+      project.soundtrack=oldTrack;
+      project.musicBuffer=oldBuffer;
+      $('musicOn').checked=wasOn;
+      throw Error('Chưa lưu được nhạc vào dự án.');
+    }
+  }catch(error){alert('Chưa đổi được nhạc. Thử MP3 hoặc WAV. '+error.message);}
+  finally{project.readingSound=false;refreshSoundtrack();}
+}
+
 function projectBusy() {
-  return switchingProject || $('go').disabled || $('mkBtn').disabled || playing || scenes.some(s => s.busy);
+  return activeProject?.readingSound || switchingProject || $('go').disabled || $('mkBtn').disabled || playing || scenes.some(s => s.busy);
 }
 function lockDrawingSettings(locked) {
   for (const id of ['aiProvider', 'isrc', 'cmode', 'cfStyle', 'interaction2d', 'keepNarration', 'hordeApiKey']) $(id).disabled = locked;
@@ -5794,6 +6130,7 @@ function beginStoryProject(idea, retry) {
   if (activeProject && (retry || (!scenes.length && activeProject.stage === 'script' && activeProject.idea === idea))) return;
   activeProject = { id: crypto.randomUUID(), idea, revision: null, stage: 'script', script: null, assets: [],
     artStyle: validCloudStyle($('cfStyle').value), castRefs: {} };
+  refreshSoundtrack();
   cloudScriptDraft = null;
   scenes = [];
   $('pl').hidden = true;
@@ -5900,7 +6237,7 @@ function saveStoryProject() {
   const metaKey = PROJECT_LIST_PREFIX + id;
   const entries = scenes.map(scene => projectFields(scene, PROJECT_SCENE));
   const assets = scenes.map(scene => projectFields(scene, PROJECT_ASSETS));
-  const manifest = { idea, settings, sub, srcMode, chars, storyCtx, settingCtx, identityCtx,
+  const manifest = { idea, soundtrack:project.soundtrack, settings, sub, srcMode, chars, storyCtx, settingCtx, identityCtx,
     stage, script, checkpoint, cloudStyle: project.artStyle, castRefs: project.castRefs, characterProfiles: project.characterProfiles, scenes: entries };
   const meta = {
     id, name: projectName(idea), stage, updated: Date.now(), count: entries.length || script?.scenes?.length || checkpoint?.scenes?.length || 0,
@@ -6036,7 +6373,12 @@ async function openStoryProject(id) {
     const artStyle = restoreCloudStyle(data);
     $('cfStyle').value = artStyle;
     activeProject = { id, idea: data.idea, revision: meta.revision, stage: data.stage, script: data.script || null, assets: assetCache,
-      artStyle, castRefs: data.castRefs || {}, characterProfiles: data.characterProfiles || {} };
+      artStyle, soundtrack:data.soundtrack,castRefs: data.castRefs || {}, characterProfiles: data.characterProfiles || {} };
+    if(data.soundtrack){
+      try{activeProject.musicBuffer=await A().decodeAudioData(await data.soundtrack.file.arrayBuffer());}
+      catch(error){log('Chưa đọc được nhạc đã lưu. Chọn lại file trước khi xuất.');}
+    }
+    refreshSoundtrack();
     setFmt();
     vui();
     saveSet();
@@ -6076,6 +6418,7 @@ async function deleteStoryProject(project) {
     if (!ok) throw new Error('Trình duyệt chưa xóa được dự án');
     if (activeProject?.id === project.id) {
       activeProject = null;
+      refreshSoundtrack();
       if (!$('cfStyle').value) $('cfStyle').value = 'anime';
       vui();
       cloudScriptDraft = null;
@@ -6301,6 +6644,20 @@ function startMusic(ac, dest, vs, st, tot, t0, speed) {
     duck.gain.setTargetAtTime(0.5, at(a - 0.2), 0.15 / speed);
     duck.gain.setTargetAtTime(1, at(b + 0.1), 0.4 / speed);
   });
+  if(typeof activeProject!=='undefined' && activeProject?.musicBuffer){
+    const track=ac.createBufferSource();
+    track.buffer=activeProject.musicBuffer;
+    track.loop=true;
+    track.connect(bus);
+    const end=at(tot+.4);
+    bus.gain.setValueAtTime(0,t0);
+    bus.gain.linearRampToValueAtTime(vol,t0+Math.min(.25,(end-t0)/4));
+    bus.gain.setValueAtTime(vol,end-Math.min(1.2,(end-t0)/3));
+    bus.gain.linearRampToValueAtTime(0,end);
+    track.start(t0);
+    track.stop(end);
+    return {stop(){track.stop();track.disconnect();bus.disconnect();duck.disconnect();comp.disconnect();}};
+  }
   const mid = n => 440 * Math.pow(2, (n - 69) / 12);
   const mk = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const tone = (type, f, s, d, g, a, r, dst, cut, det) => {
@@ -7582,6 +7939,11 @@ async function exportFast(speed) {
 function play(rec, forceReal, speed = rec ? Number($('exportSpeed').value) || 1 : 1) {
   const validScenes = scenes.filter(s => s.ok || s.cv || s.buf);
   if (switchingProject || playing || !validScenes.length || validScenes.some(s => s.busy)) return;
+  if(typeof activeProject!=='undefined' && activeProject){
+    if(activeProject.readingSound) return alert('Đợi đọc xong file nhạc.');
+    if($('musicOn').checked&&activeProject.soundtrack&&!activeProject.musicBuffer)
+      return alert('Chọn lại file nhạc hoặc tắt nhạc nền.');
+  }
   if (rec && !forceReal && fastExportOK()) return exportFast(speed);
   playing = true;
   stopFlag = false;
